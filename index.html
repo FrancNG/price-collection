@@ -3,8 +3,7 @@
   <head>
     <base target="_top" />
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Field Price Collection</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
     <style>
       * { box-sizing: border-box; }
       html, body {
@@ -57,7 +56,7 @@
         min-height: 0;
         overflow-y: auto;
         overflow-x: hidden;
-        -webkit-overflow-scrolling: touch;
+        touch-action: pan-y;
         overscroll-behavior-y: contain;
         overflow-anchor: none;
         padding: 14px 16px 44px;
@@ -70,9 +69,12 @@
         max-width: 720px;
         margin: 0 auto;
       }
-      .form-settling .grid,
-      .form-settling #brandSections {
-        pointer-events: none;
+      input.input-err,
+      select.input-err,
+      .brand-dd-btn.input-err {
+        border-color: #ef4444 !important;
+        background: #fef2f2 !important;
+        color: #991b1b;
       }
       h1 { font-size: 18px; margin: 0 0 4px; }
       .sub { color: #64748b; margin: 0 0 16px; font-size: 12px; }
@@ -322,6 +324,13 @@
       .sku-margin.ok { color: #047857; }
       .sku-margin.err { color: #dc2626; font-size: 10px; }
       .price-table td input.input-err { border-color: #ef4444; background: #fef2f2; color: #991b1b; }
+      @media (max-width: 400px) {
+        .price-table th.col-sku { width: 46px; }
+        .price-table th.col-margin { width: 58px; }
+        .price-table td.sku-label { padding: 0 5px; font-size: 11px; }
+        .price-table td.margin-cell { padding: 0 5px; }
+        .price-table td input { padding: 0 4px; }
+      }
       .brand-price-err { margin-top: 5px; font-size: 11px; font-weight: 600; color: #dc2626; display: none; }
       .btn {
         margin-top: 14px;
@@ -405,214 +414,72 @@
       }
       .report-head {
         display: flex;
-        align-items: flex-start;
+        align-items: center;
         justify-content: space-between;
         gap: 8px;
-        padding: 13px 14px;
-        border-bottom: 1px solid #e2e8f0;
+        padding: 8px 13px;
+        background: linear-gradient(90deg, #134e4a 0%, #0f766e 62%, #155e75 100%);
+        color: #ffffff;
+        border-bottom: 1px solid #0f766e;
       }
-      .report-title { margin: 0; font-size: 14px; font-weight: 700; color: #0f172a; line-height: 1.25; }
-      .report-sub { margin: 2px 0 0; font-size: 11px; color: #64748b; }
+      .report-title {
+        margin: 0;
+        font-size: 13.5px;
+        font-weight: 800;
+        letter-spacing: -0.015em;
+        color: #ffffff;
+        line-height: 1.2;
+      }
       .report-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
       .report-btn {
-        height: 27px;
+        height: 24px;
         padding: 0 8px;
-        border: 1px solid #cbd5e1;
-        border-radius: 6px;
-        background: #ffffff;
-        color: #334155;
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        border-radius: 5px;
+        background: rgba(255, 255, 255, 0.14);
+        color: #ffffff;
         font-size: 11px;
         font-weight: 600;
         cursor: pointer;
       }
-      .report-btn:hover { background: #f8fafc; }
+      .report-btn:hover { background: rgba(255, 255, 255, 0.24); }
       .report-btn:disabled { opacity: 0.55; cursor: not-allowed; }
       .report-close {
-        width: 27px;
+        width: 24px;
         padding: 0;
-        font-size: 16px;
+        font-size: 15px;
         line-height: 1;
-        color: #475569;
+        color: #ffffff;
       }
       .report-controls {
-        padding: 11px 14px;
+        padding: 7px 13px;
         background: #f8fafc;
         border-bottom: 1px solid #e2e8f0;
         display: flex;
         flex-direction: column;
-        gap: 9px;
+        gap: 6px;
       }
-      .report-kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
-      .report-kpi {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 8px;
-        padding: 7px 9px;
-      }
-      .report-kpi-label {
-        font-size: 10px;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-        color: #64748b;
-      }
-      .report-kpi-val {
-        margin-top: 2px;
-        font-size: 15px;
-        font-weight: 700;
-        color: #0f172a;
-        font-variant-numeric: tabular-nums;
-      }
-      .report-kpi-val.ready { color: #0f766e; }
-      .report-cov-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        font-size: 11px;
-        color: #475569;
-        margin-bottom: 4px;
-      }
-      .report-bar-track {
-        width: 100%;
-        height: 6px;
-        border-radius: 999px;
-        background: #e2e8f0;
-        overflow: hidden;
-      }
-      .report-bar-fill {
-        height: 100%;
-        border-radius: 999px;
-        background: #0f766e;
-        width: 0%;
-        transition: width 0.2s ease;
-      }
-      .report-filter-grid { display: grid; grid-template-columns: 136px 1fr; align-items: center; gap: 10px; }
-      .report-controls select,
-      .report-controls input {
-        height: 31px;
-        padding: 0 8px;
-        font-size: 12px;
-        border: 1px solid #cbd5e1;
-        border-radius: 7px;
-        background: #ffffff;
-        color: #0f172a;
-        width: 100%;
-        box-sizing: border-box;
-      }
-      .report-body {
-        flex: 1;
-        overflow: auto;
-        padding: 0;
-      }
-      .report-table {
-        width: 100%;
-        border-collapse: collapse;
-        text-align: left;
-      }
-      .report-table thead th {
-        position: sticky;
-        top: 0;
-        z-index: 3;
-        background: #f1f5f9;
-        color: #334155;
-        font-size: 11px;
-        font-weight: 700;
-        padding: 7px 9px;
-        border-bottom: 1px solid #cbd5e1;
-        border-left: 1px solid #e2e8f0;
-        text-align: right;
-        white-space: nowrap;
-        min-width: 62px;
-      }
-      .report-table thead th:first-child {
-        position: sticky;
-        left: 0;
-        z-index: 4;
-        border-left: none;
-        padding-left: 13px;
-        text-align: left;
-      }
-      .report-kpi.kpi-usable {
-        border-color: #6ee7b7;
-        background: #ecfdf5;
-      }
-      .report-kpi.kpi-usable .report-kpi-label,
-      .report-kpi.kpi-usable .report-kpi-val {
-        color: #065f46;
-      }
-      .report-legend {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 4px 12px;
-        font-size: 10px;
-        font-weight: 500;
-        color: #475569;
-      }
-      .report-legend-item {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-      }
-      .report-swatch {
-        width: 10px;
-        height: 10px;
-        border-radius: 2px;
-        display: inline-block;
-        box-sizing: border-box;
-      }
-      .report-swatch.low { background: #ffe4e6; border: 1px solid #fda4af; }
-      .report-swatch.near { background: #fef3c7; border: 1px solid #fcd34d; }
-      .report-swatch.ready { background: #d1fae5; border: 1px solid #34d399; }
-      .report-table tbody td {
-        padding: 7px 9px;
-        border-bottom: 1px solid #f1f5f9;
-        border-left: 1px solid #e2e8f0;
-        font-size: 12px;
-        text-align: right;
-        font-variant-numeric: tabular-nums;
-        white-space: nowrap;
-        color: #0f172a;
-        background: #ffffff;
-      }
-      .report-table tbody td.name-cell {
-        position: sticky;
-        left: 0;
-        z-index: 1;
-        background: #ffffff;
-        border-left: 3px solid transparent;
-        padding-left: 10px;
-        text-align: left;
-        font-weight: 500;
-        max-width: 180px;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      .report-table tbody td.name-cell.row-low { border-left-color: #fb7185; }
-      .report-table tbody td.name-cell.row-near { border-left-color: #fbbf24; }
-      .report-table tbody td.name-cell.row-ready { border-left-color: #10b981; background: #f0fdf4; }
-      .report-table tbody td.cnt-low { font-weight: 600; color: #9f1239; background: #ffe4e6; }
-      .report-table tbody td.cnt-near { font-weight: 600; color: #92400e; background: #fef3c7; }
-      .report-table tbody td.cnt-ready { font-weight: 700; color: #065f46; background: #d1fae5; }
       .report-tabs {
         display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 6px;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 5px;
         background: #e2e8f0;
         border-bottom: 1px solid #cbd5e1;
-        padding: 8px 14px;
+        padding: 5px 13px;
       }
       .report-tab {
-        padding: 9px 10px;
-        font-size: 12px;
+        padding: 5px 6px;
+        font-size: 11px;
         font-weight: 600;
+        letter-spacing: 0.01em;
         color: #334155;
         background: #ffffff;
         border: 1px solid #cbd5e1;
-        border-radius: 7px;
+        border-radius: 6px;
         cursor: pointer;
         text-align: center;
         touch-action: manipulation;
+        white-space: nowrap;
         transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
       }
       .report-tab:hover {
@@ -626,71 +493,281 @@
         border-color: #0f766e;
         box-shadow: 0 1px 2px rgba(15, 23, 42, 0.16);
       }
-      .report-table tbody tr.route-grp-row td {
-        border-left: none;
-        border-top: 1px solid #cbd5e1;
-        border-bottom: 1px solid #e2e8f0;
-        background: #f1f5f9;
-        color: #0f172a;
-        padding: 6px 13px;
+      .rp-wrap {
+        padding: 10px 12px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .rp-filter-card {
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        padding: 7px 9px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .rp-filter-grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .rp-filter-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+      }
+      .rp-filter-lbl {
+        font-size: 10.5px;
+        font-weight: 700;
+        color: #334155;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      .rp-filter-lbl.w-fixed {
+        width: 72px;
+      }
+      .rp-filter-sel {
+        flex: 1;
+        min-width: 0;
+        height: 27px;
+        padding: 0 6px;
         font-size: 11px;
-        font-weight: 700;
-        text-align: left;
+        font-weight: 600;
+        border: 1px solid #cbd5e1;
+        border-radius: 5px;
+        background: #f8fafc;
+        color: #0f172a;
+        box-sizing: border-box;
       }
-      .report-table tbody tr.route-grp-row td span {
-        font-weight: 500;
-        color: #64748b;
-        font-variant-numeric: tabular-nums;
+      .rp-card {
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        background: #ffffff;
+        overflow: hidden;
       }
-      .report-table tbody td.name-cell.route-child {
-        padding-left: 16px;
+      .rp-table-scroll {
+        width: 100%;
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+        touch-action: pan-x pan-y;
+        overscroll-behavior-x: contain;
       }
-      .report-table thead th.need-col { background: #e2e8f0; color: #1e293b; border-left: 1px solid #cbd5e1; }
-      .report-table tbody td.need-cell { border-left: 1px solid #cbd5e1; background: #ffffff; }
-      .report-table tbody td.need-cell.has-need { background: #f8fafc; color: #0f172a; font-weight: 600; }
-      .report-table tbody td.need-cell.is-done { background: #ecfdf5; color: #065f46; font-weight: 700; }
-      .report-table tbody tr.sec-row td {
-        border-left: none;
-        border-top: 1px solid #e2e8f0;
-        border-bottom: 1px solid #e2e8f0;
-        background: #f1f5f9;
-        color: #475569;
-        padding: 5px 13px;
-        font-size: 10px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-        text-align: left;
-      }
-      .report-table tbody tr.sec-row.has-rec td {
-        border-color: #ccfbf1;
-        background: #f0fdfa;
-        color: #115e59;
-      }
-      .report-sec-flex {
+      .rp-card-head {
         display: flex;
         align-items: center;
         justify-content: space-between;
+        gap: 6px;
+        padding: 6px 9px;
+        background: #f0fdfa;
+        border-bottom: 1px solid #cbd5e1;
       }
-      .report-table tbody tr.sec-empty td {
-        border-left: none;
-        padding: 10px 13px;
-        font-size: 12px;
-        color: #64748b;
+      .rp-card-head.is-route { background: #ecfeff; }
+      .rp-card-head.is-muted { background: #f1f5f9; }
+      .rp-card-title-wrap {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        min-width: 0;
+      }
+      .rp-card-title {
+        font-size: 11.5px;
+        font-weight: 800;
+        color: #0f172a;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .rp-tier-tag {
+        font-size: 9px;
+        font-weight: 700;
+        color: #475569;
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 4px;
+        padding: 1px 4px;
+        flex-shrink: 0;
+      }
+      .rp-brand-tag {
+        font-size: 10.5px;
+        font-weight: 800;
+        color: #134e4a;
+        background: #ffffff;
+        border: 1px solid #5eead4;
+        border-radius: 4px;
+        padding: 1px 7px;
+        flex-shrink: 0;
+      }
+      .rp-tbl {
+        width: 100%;
+        min-width: 100%;
+        border-collapse: collapse;
         text-align: left;
       }
-      .report-empty {
-        padding: 32px 12px;
-        text-align: center;
-        font-size: 12px;
-        color: #64748b;
+      .rp-tbl th {
+        background: #f1f5f9;
+        color: #334155;
+        font-size: 10px;
+        font-weight: 700;
+        padding: 5px 6px;
+        border-bottom: 1px solid #cbd5e1;
+        border-left: 1px solid #e2e8f0;
+        white-space: nowrap;
       }
-      .report-err {
-        padding: 20px 12px;
-        text-align: center;
-        font-size: 12px;
-        color: #991b1b;
+      .rp-tbl th:first-child {
+        border-left: none;
+        padding-left: 9px;
       }
+      .rp-tbl td {
+        padding: 5px 6px;
+        font-size: 11px;
+        border-bottom: 1px solid #e2e8f0;
+        border-left: 1px solid #e2e8f0;
+        font-variant-numeric: tabular-nums;
+        color: #0f172a;
+      }
+      .rp-tbl tr:last-child td { border-bottom: none; }
+      .rp-tbl td:first-child {
+        border-left: none;
+        padding-left: 9px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .rp-tbl td.num, .rp-tbl th.num {
+        text-align: right;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        white-space: nowrap;
+      }
+      .rp-tbl td.ctr, .rp-tbl th.ctr { text-align: center; }
+      .rp-tbl td.mono-ctr {
+        text-align: center;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 11px;
+        white-space: nowrap;
+      }
+      .rp-tbl tr.row-met td { background: #ecfdf5; }
+      .rp-tbl tr.row-near td { background: #fffbeb; }
+      .rp-tbl tr.row-low td { background: #fff1f2; }
+      .rp-tbl tr.row-tracked td { background: #f8fafc; }
+      .rp-tbl tr.row-empty td { background: #ffffff; }
+      .rp-tbl td.cell-met { background: #d1fae5; color: #065f46; font-weight: 700; }
+      .rp-tbl td.cell-near { background: #fef3c7; color: #92400e; font-weight: 600; }
+      .rp-tbl td.cell-low { background: #ffe4e6; color: #9f1239; font-weight: 600; }
+      .rp-tbl td.cell-tracked { background: #f1f5f9; color: #334155; font-weight: 600; }
+      .rp-tbl td.cell-empty { background: #ffffff; color: #94a3b8; }
+      .rp-pill {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1px 6px;
+        border-radius: 4px;
+        font-size: 9.5px;
+        line-height: 1.3;
+        border: 1px solid transparent;
+        white-space: nowrap;
+      }
+      .rp-pill.met { background: #d1fae5; border-color: #6ee7b7; color: #065f46; font-weight: 700; }
+      .rp-pill.near { background: #fef3c7; border-color: #fcd34d; color: #92400e; font-weight: 700; }
+      .rp-pill.low { background: #ffe4e6; border-color: #fda4af; color: #9f1239; font-weight: 600; }
+      .rp-pill.tracked { background: #f1f5f9; border-color: #cbd5e1; color: #475569; font-weight: 600; }
+      .rp-pill.empty { background: #f1f5f9; border-color: #cbd5e1; color: #64748b; font-weight: 500; }
+      .rp-ch-chip {
+        display: inline-block;
+        padding: 1px 5px;
+        border-radius: 4px;
+        border: 1px solid transparent;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 10px;
+        font-variant-numeric: tabular-nums;
+      }
+      .rp-ch-chip.met { background: #d1fae5; border-color: #6ee7b7; color: #065f46; font-weight: 700; }
+      .rp-ch-chip.near { background: #fef3c7; border-color: #fcd34d; color: #92400e; font-weight: 700; }
+      .rp-ch-chip.low { background: #ffe4e6; border-color: #fda4af; color: #9f1239; font-weight: 600; }
+      .rp-ch-chip.tracked { background: #f1f5f9; border-color: #cbd5e1; color: #475569; font-weight: 600; }
+      .rp-ch-chip.empty { background: #f1f5f9; border-color: #cbd5e1; color: #64748b; font-weight: 500; }
+      .rp-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 5px;
+      }
+      .rp-kpi-box {
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        padding: 5px 7px;
+      }
+      .rp-kpi-box.is-done { background: #ecfdf5; border-color: #6ee7b7; }
+      .rp-kpi-box.is-avail { background: #ecfeff; border-color: #a5f3fc; }
+      .rp-kpi-box.is-need { background: #fff1f2; border-color: #fda4af; }
+      .rp-kpi-lbl {
+        font-size: 8.5px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        color: #475569;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .rp-kpi-val {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 12px;
+        font-weight: 800;
+        color: #0f172a;
+        font-variant-numeric: tabular-nums;
+      }
+      .rp-kpi-box.is-done .rp-kpi-lbl,
+      .rp-kpi-box.is-done .rp-kpi-val { color: #065f46; }
+      .rp-kpi-box.is-avail .rp-kpi-lbl,
+      .rp-kpi-box.is-avail .rp-kpi-val { color: #155e75; }
+      .rp-kpi-box.is-need .rp-kpi-lbl,
+      .rp-kpi-box.is-need .rp-kpi-val { color: #9f1239; }
+      .rp-sub-need { font-size: 9px; font-weight: 500; opacity: 0.85; }
+      .rp-sec-hdr {
+        padding: 5px 9px;
+        border-radius: 6px;
+        background: #e2e8f0;
+        border: 1px solid #cbd5e1;
+        font-size: 10px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #334155;
+      }
+      .rp-untouched-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 5px;
+        padding: 7px;
+      }
+      .rp-untouched-item {
+        border: 1px solid #e2e8f0;
+        border-radius: 5px;
+        background: #f8fafc;
+        padding: 4px 6px;
+        font-size: 10px;
+      }
+      .rp-legend {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px 8px;
+        font-size: 9.5px;
+        color: #475569;
+        padding: 0 2px;
+      }
+      .report-cf-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+      .report-cf-item { display: inline-flex; align-items: center; gap: 4px; }
+      .report-cf-swatch { display: inline-block; width: 9px; height: 9px; border-radius: 2px; }
+      .report-cf-swatch.low { background: #ffe4e6; border: 1px solid #fda4af; }
+      .report-cf-swatch.near { background: #fef3c7; border: 1px solid #fcd34d; }
+      .report-cf-swatch.met { background: #d1fae5; border: 1px solid #6ee7b7; }
+      .report-empty { padding: 32px 12px; text-align: center; font-size: 12px; color: #64748b; }
+      .report-err { padding: 20px 12px; text-align: center; font-size: 12px; color: #991b1b; }
       .report-foot {
         padding: 8px 14px;
         border-top: 1px solid #e2e8f0;
@@ -726,58 +803,59 @@
 
       <main id="appScroll" class="app-scroll">
         <div class="card">
+          <div id="androidBrowserHint" style="display:none;margin-bottom:10px;padding:8px 10px;border-radius:7px;border:1px solid #fde68a;background:#fffbeb;color:#92400e;font-size:11px;font-weight:500;"></div>
 
-      <div id="repSetupBox" class="rep-setup-box" style="display:none;">
-        <div class="rep-setup-head">
-          <label for="repSelect" style="margin:0;">Set up once for this device</label>
-          <button id="repCancelBtn" type="button" onclick="toggleRepEdit(false)" style="display:none;background:none;border:none;color:#64748b;font-weight:500;font-size:12px;cursor:pointer;padding:0;">Cancel</button>
-        </div>
-        <select id="repSelect"></select>
-        <div id="repEmailWrap" style="margin-top:8px;">
-          <label for="repEmailInput" style="display:block;font-size:11px;font-weight:600;color:#475569;margin:0 0 4px;">Your email address</label>
-          <input id="repEmailInput" type="email" placeholder="you@example.com" autocomplete="email" style="width:100%;box-sizing:border-box;" />
-        </div>
-        <div id="repSetupErr" style="display:none;margin-top:6px;font-size:11px;color:#b91c1c;font-weight:500;"></div>
-        <button id="repSaveBtn" type="button" onclick="confirmRepIdentity()" style="margin-top:8px;width:100%;padding:8px 12px;border:none;border-radius:7px;background:#0f766e;color:#ffffff;font-size:12px;font-weight:600;cursor:pointer;">Continue</button>
-      </div>
-
-      <form id="priceForm">
-        <div class="grid">
-          <div class="field">
-            <label for="outletInput">1. Outlet Name</label>
-            <input id="outletInput" type="text" placeholder="Outlet name" required />
-            <div id="outletDupWarn" class="dup-warn"></div>
-          </div>
-          <div class="field">
-            <label for="routeField">2. Route</label>
-            <div id="routeContainer">
-              <select id="routeField" required></select>
+          <div id="repSetupBox" class="rep-setup-box" style="display:none;">
+            <div class="rep-setup-head">
+              <label for="repSelect" style="margin:0;">Set up once for this device</label>
+              <button id="repCancelBtn" type="button" onclick="toggleRepEdit(false)" style="display:none;background:none;border:none;color:#64748b;font-weight:500;font-size:12px;cursor:pointer;padding:0;">Cancel</button>
             </div>
+            <select id="repSelect"></select>
+            <div id="repEmailWrap" style="margin-top:8px;">
+              <label for="repEmailInput" style="display:block;font-size:11px;font-weight:600;color:#475569;margin:0 0 4px;">Your email address</label>
+              <input id="repEmailInput" type="email" placeholder="you@example.com" autocomplete="email" style="width:100%;box-sizing:border-box;" />
+            </div>
+            <div id="repSetupErr" style="display:none;margin-top:6px;font-size:11px;color:#b91c1c;font-weight:500;"></div>
+            <button id="repSaveBtn" type="button" onclick="confirmRepIdentity()" style="margin-top:8px;width:100%;padding:8px 12px;border:none;border-radius:7px;background:#0f766e;color:#ffffff;font-size:12px;font-weight:600;cursor:pointer;">Continue</button>
           </div>
-          <div class="field">
-            <label for="customerTypeSelect">Customer Type</label>
-            <select id="customerTypeSelect" required></select>
-          </div>
-          <div class="field brand-dd-wrap" id="brandDropdownWrap">
-            <label>3. Brands Stocked</label>
-            <button id="brandDropdownBtn" type="button" class="brand-dd-btn" aria-expanded="false">
-              <span id="brandDropdownLabel" class="brand-dd-text">Select stocked brands</span>
-              <span style="color:#64748b;font-size:11px;">&#9662;</span>
-            </button>
-            <div id="brandsBox" class="brand-dd-menu"></div>
-          </div>
-        </div>
 
-        <div id="brandSections"></div>
+          <form id="priceForm" novalidate>
+            <div class="grid">
+              <div class="field">
+                <label for="outletInput">1. Outlet Name</label>
+                <input id="outletInput" type="text" placeholder="Outlet name" required />
+                <div id="outletDupWarn" class="dup-warn"></div>
+              </div>
+              <div class="field">
+                <label for="routeField">2. Route</label>
+                <div id="routeContainer">
+                  <select id="routeField" required></select>
+                </div>
+              </div>
+              <div class="field">
+                <label for="customerTypeSelect">Customer Type</label>
+                <select id="customerTypeSelect" required></select>
+              </div>
+              <div class="field brand-dd-wrap" id="brandDropdownWrap">
+                <label>3. Brands Stocked</label>
+                <button id="brandDropdownBtn" type="button" class="brand-dd-btn" aria-expanded="false">
+                  <span id="brandDropdownLabel" class="brand-dd-text">Select stocked brands</span>
+                  <span style="color:#64748b;font-size:11px;">&#9662;</span>
+                </button>
+                <div id="brandsBox" class="brand-dd-menu"></div>
+              </div>
+            </div>
 
-        <div id="offlineBar" class="offline-bar">
-          <span id="offlineBarText"></span>
-          <button id="offlineRetryBtn" type="button" class="mini-link-btn" onclick="flushOfflineQueue()">Retry Now</button>
-        </div>
+            <div id="brandSections"></div>
 
-        <button id="submitBtn" class="btn" type="submit">Submit Price Entry</button>
-        <div id="statusMsg" class="msg"></div>
-      </form>
+            <div id="offlineBar" class="offline-bar">
+              <span id="offlineBarText"></span>
+              <button id="offlineRetryBtn" type="button" class="mini-link-btn" onclick="flushOfflineQueue()">Retry Now</button>
+            </div>
+
+            <div id="statusMsg" class="msg"></div>
+            <button id="submitBtn" class="btn" type="submit">Submit Price Entry</button>
+          </form>
         </div>
       </main>
     </div>
@@ -785,10 +863,7 @@
     <div id="reportOverlay" class="report-overlay" role="dialog" aria-modal="true" aria-labelledby="reportTitle" onclick="if (event.target === this) closeReportDrawer();">
       <div class="report-drawer">
         <div class="report-head">
-          <div>
-            <h2 id="reportTitle" class="report-title">Sample Coverage Summary</h2>
-            <p id="reportSub" class="report-sub">Target: 5</p>
-          </div>
+          <h2 id="reportTitle" class="report-title">Sample Coverage Summary</h2>
           <div class="report-actions">
             <button id="reportRefreshBtn" type="button" class="report-btn" onclick="loadSampleReport(true)">Refresh</button>
             <button id="reportCsvBtn" type="button" class="report-btn" onclick="downloadReportCsv()">CSV</button>
@@ -797,49 +872,12 @@
         </div>
 
         <div class="report-tabs" role="tablist">
-          <button id="reportTabDist" type="button" class="report-tab active" role="tab" aria-selected="true" onclick="setReportMode('distributor')">By Distributor</button>
+          <button id="reportTabProg" type="button" class="report-tab active" role="tab" aria-selected="true" onclick="setReportMode('progress')">Progress</button>
+          <button id="reportTabDist" type="button" class="report-tab" role="tab" aria-selected="false" onclick="setReportMode('distributor')">By Distributor</button>
           <button id="reportTabRoute" type="button" class="report-tab" role="tab" aria-selected="false" onclick="setReportMode('route')">By Route</button>
         </div>
 
-        <div class="report-controls">
-          <div class="report-kpis">
-            <div class="report-kpi" style="border-color:#99f6e4;">
-              <div id="reportKpiWithLabel" class="report-kpi-label" style="color:#0f766e;">With Records</div>
-              <div id="reportKpiWith" class="report-kpi-val ready">0/0</div>
-            </div>
-            <div id="reportKpiReadyCard" class="report-kpi">
-              <div id="reportKpiReadyLabel" class="report-kpi-label">Ready (5+)</div>
-              <div id="reportKpiReady" class="report-kpi-val">0/0</div>
-            </div>
-          </div>
-
-          <div class="report-filter-grid">
-            <select id="reportCatFilter" aria-label="Filter by supplier category" onchange="renderSampleReport()">
-              <option value="Distributor">Distributors</option>
-              <option value="Sub-Distributor">Sub - Distributors</option>
-              <option value="ALL">All Suppliers</option>
-            </select>
-            <div style="min-width:0;">
-              <div class="report-cov-row">
-                <span id="reportCovLabel">0/0 &middot; 0 samples</span>
-                <strong id="reportCovPct">0%</strong>
-              </div>
-              <div class="report-bar-track">
-                <div id="reportCovFill" class="report-bar-fill"></div>
-              </div>
-            </div>
-          </div>
-
-          <input id="reportSearchInput" type="text" placeholder="Search route or distributor..." style="display:none;" oninput="renderSampleReport()" />
-
-          <div class="report-legend">
-            <span class="report-legend-item"><span class="report-swatch low"></span>1&ndash;2 Low</span>
-            <span class="report-legend-item"><span class="report-swatch near"></span>3&ndash;4 Near</span>
-            <span class="report-legend-item"><span class="report-swatch ready"></span>5+ Usable</span>
-          </div>
-        </div>
-
-        <div id="reportBody" class="report-body">
+        <div id="reportBody" class="report-body" style="background:#f8fafc;">
           <div class="report-empty">Tap Refresh to load summary.</div>
         </div>
 
@@ -851,96 +889,45 @@
     </div>
 
     <script>
-      const API_URL = 'https://script.google.com/macros/s/AKfycbzjsTBmSUqk6zdVGbEL4pQWoxqvSNaKpJ7O8rtDgF-i62zlTjAPQG8elJlAZdG_CDoGQw/exec';
-      const HAS_GAS_RUNTIME = typeof google !== 'undefined' && google.script && google.script.run;
+      // =========================================================================
+      // ⚠️ REPLACE THIS WITH YOUR DEPLOYED APPS SCRIPT WEB APP URL:
+      // =========================================================================
+      const APPS_SCRIPT_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwoliqKVj_VbUFlzjDW2rO7aneMdpbkcDWmPKm9WKrFKCZL6MdrVqoJijM89boZAoi0JQ/exec";
 
-      function apiGetJson(params) {
-        var qs = Object.keys(params || {}).map(function (k) {
-          return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]);
-        }).join('&');
-        var url = API_URL + (qs ? ('?' + qs) : '');
-        return fetch(url, {
-          method: 'GET',
-          credentials: 'omit',
-          cache: 'no-store'
-        })
-          .then(function (res) {
-            if (!res.ok) throw new Error('HTTP ' + res.status);
-            return res.json();
-          })
-          .then(function (data) {
-            if (data && data.error) throw new Error(data.error);
-            return data;
+      // Universal API client using fetch to communicate with Google Apps Script from GitHub Pages
+      const ApiClient = {
+        async post(action, payload) {
+          if (!APPS_SCRIPT_WEB_APP_URL || APPS_SCRIPT_WEB_APP_URL.indexOf('AKfycb') === -1) {
+            throw new Error('Please set APPS_SCRIPT_WEB_APP_URL in your HTML.');
+          }
+          const resp = await fetch(APPS_SCRIPT_WEB_APP_URL, {
+            method: 'POST',
+            redirect: 'follow',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: action, data: payload })
           });
-      }
-
-      function apiSubmitEntry(payload) {
-        if (HAS_GAS_RUNTIME) {
-          return new Promise(function (resolve, reject) {
-            google.script.run
-              .withSuccessHandler(resolve)
-              .withFailureHandler(reject)
-              .submitPriceEntry(payload);
+          const data = await resp.json();
+          if (data && data.error) throw new Error(data.error);
+          return data;
+        },
+        async get(action, params) {
+          if (!APPS_SCRIPT_WEB_APP_URL || APPS_SCRIPT_WEB_APP_URL.indexOf('AKfycb') === -1) {
+            throw new Error('Please set APPS_SCRIPT_WEB_APP_URL in your HTML.');
+          }
+          const qs = new URLSearchParams(Object.assign({ action: action }, params || {})).toString();
+          const resp = await fetch(APPS_SCRIPT_WEB_APP_URL + '?' + qs, {
+            method: 'GET',
+            redirect: 'follow'
           });
+          const data = await resp.json();
+          if (data && data.error) throw new Error(data.error);
+          return data;
         }
-        return fetch(API_URL, {
-          method: 'POST',
-          credentials: 'omit',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload)
-        })
-          .then(function (res) {
-            if (!res.ok) throw new Error('HTTP ' + res.status);
-            return res.json();
-          })
-          .then(function (data) {
-            if (!data || data.success === false) {
-              throw new Error((data && data.error) || 'Failed to save entry.');
-            }
-            return data;
-          });
-      }
-
-      function apiGetConfig() {
-        if (HAS_GAS_RUNTIME) {
-          return new Promise(function (resolve, reject) {
-            google.script.run
-              .withSuccessHandler(resolve)
-              .withFailureHandler(reject)
-              .getFormConfig();
-          });
-        }
-        return apiGetJson({ action: 'config', _t: Date.now() });
-      }
-
-      function apiGetCoverage(repName, forceRefresh) {
-        if (HAS_GAS_RUNTIME) {
-          return new Promise(function (resolve, reject) {
-            google.script.run
-              .withSuccessHandler(resolve)
-              .withFailureHandler(reject)
-              .getSampleCoverageSummary(repName, Boolean(forceRefresh));
-          });
-        }
-        return apiGetJson({
-          action: 'coverage',
-          rep: repName,
-          refresh: forceRefresh ? '1' : '0',
-          _t: Date.now()
-        });
-      }
-
-      function apiGetActiveUserEmail() {
-        if (!HAS_GAS_RUNTIME) return Promise.resolve('');
-        return new Promise(function (resolve) {
-          google.script.run
-            .withSuccessHandler(function (email) { resolve(email || ''); })
-            .withFailureHandler(function () { resolve(''); })
-            .getActiveUserEmail();
-        });
-      }
+      };
 
       let CONFIG = null;
+      let CONFIG_VERSION = 0;
+      let REPORT_DATA_VERSION = 0;
 
       function normalizeRole(role) {
         var r = String(role || '').trim().toUpperCase();
@@ -994,12 +981,8 @@
           if (!regionsMatchForSuppliers(rr, s.region)) return false;
           if (isSubDistributorCat(s.category)) {
             var counties = getSupplierCountiesNorm(s);
-            if (rr === 'south rift 1' && counties.some(function (c) { return sr1Excluded[c]; })) {
-              return false;
-            }
-            if (rr === 'south rift 2' && counties.some(function (c) { return sr2Excluded[c]; })) {
-              return false;
-            }
+            if (rr === 'south rift 1' && counties.some(function (c) { return sr1Excluded[c]; })) return false;
+            if (rr === 'south rift 2' && counties.some(function (c) { return sr2Excluded[c]; })) return false;
           }
           return true;
         });
@@ -1012,7 +995,8 @@
               name: extra.name,
               category: extra.category,
               region: String(repRegion || '').trim() || (extra.region === 'coast' ? 'Coast' : 'All'),
-              counties: []
+              counties: [],
+              brands: [extra.brand === 'kensalt' ? 'Kensalt' : 'Sunsalt']
             });
           }
         });
@@ -1059,7 +1043,7 @@
         if (exact.length) return exact;
         if (pr.indexOf('south rift') === 0) {
           return CONFIG.reps.filter(function (r) {
-            return r.name !== person.name && normalizeRole(r.role) === 'RSR' && String(r.region || '').trim().toLowerCase().indexOf('south rift') === 0;
+            return r.name !== person.name && normalizeRole(r.role) === 'RSR' && String(r.region || '').trim().toLowerCase() === 'south rift';
           });
         }
         return [];
@@ -1069,10 +1053,17 @@
       var SAVED_EMAIL_KEY = 'fieldprice_saved_email_v1';
       var AUTO_USER_EMAIL = '';
       var SAVED_ROUTE_KEY = 'fieldprice_saved_route_v1';
-      var SAVED_BRANDS_KEY = 'fieldprice_saved_brands_v1';
-      var RECENT_SUP_KEY = 'fieldprice_recent_suppliers_v1';
       var DAILY_LOG_KEY = 'fieldprice_daily_log_v1';
       var OFFLINE_QUEUE_KEY = 'fieldprice_offline_queue_v1';
+
+      function canUseLocalStorage_() {
+        try {
+          var k = '__fp_test__';
+          localStorage.setItem(k, '1');
+          localStorage.removeItem(k);
+          return true;
+        } catch (e) { return false; }
+      }
 
       function getLocalJson(key, fallback) {
         try {
@@ -1082,14 +1073,14 @@
       }
 
       function setLocalJson(key, val) {
-        try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+        try {
+          localStorage.setItem(key, JSON.stringify(val));
+          return true;
+        } catch (e) { return false; }
       }
 
       function getSavedRepName() {
-        try {
-          localStorage.removeItem('fieldprice_saved_rep_name');
-          return localStorage.getItem(SAVED_REP_KEY) || '';
-        } catch (e) { return ''; }
+        try { return localStorage.getItem(SAVED_REP_KEY) || ''; } catch (e) { return ''; }
       }
 
       function saveRepName(name) {
@@ -1097,9 +1088,7 @@
       }
 
       function getSavedRepEmail() {
-        try {
-          return String(localStorage.getItem(SAVED_EMAIL_KEY) || '').trim();
-        } catch (e) { return ''; }
+        try { return String(localStorage.getItem(SAVED_EMAIL_KEY) || '').trim(); } catch (e) { return ''; }
       }
 
       function saveRepEmail(email) {
@@ -1137,36 +1126,6 @@
         if (!AUTO_USER_EMAIL) saveRepEmail(emailVal);
         toggleRepEdit(false);
         onRepChange();
-      }
-
-      function getSavedRoutePref(repName) {
-        var pref = getLocalJson(SAVED_ROUTE_KEY, null);
-        if (!pref || !repName) return null;
-        return pref.rep && pref.rep.toLowerCase() === repName.trim().toLowerCase() ? pref : null;
-      }
-
-      function saveCurrentRoutePref() {
-        var repEl = document.getElementById('repSelect');
-        var routeEl = document.getElementById('routeField');
-        var rssEl = document.getElementById('rssRepFilter');
-        if (!repEl || !repEl.value || !routeEl || !routeEl.value) return;
-        setLocalJson(SAVED_ROUTE_KEY, {
-          rep: repEl.value,
-          route: routeEl.value,
-          rssRep: rssEl ? rssEl.value : ''
-        });
-      }
-
-      function getRecentSuppliers() {
-        var list = getLocalJson(RECENT_SUP_KEY, []);
-        return Array.isArray(list) ? list : [];
-      }
-
-      function pushRecentSupplier(name) {
-        var clean = String(name || '').trim();
-        if (!clean) return;
-        var next = [clean].concat(getRecentSuppliers().filter(function (s) { return s !== clean; })).slice(0, 4);
-        setLocalJson(RECENT_SUP_KEY, next);
       }
 
       function getTodayDateStr() {
@@ -1261,9 +1220,7 @@
         var reportBtnEl = document.getElementById('openReportBtn');
         var hasRep = Boolean(selectEl && selectEl.value);
         if (emailWrap) emailWrap.style.display = AUTO_USER_EMAIL ? 'none' : 'block';
-        if (emailEl && !emailEl.value && getSavedRepEmail()) {
-          emailEl.value = getSavedRepEmail();
-        }
+        if (emailEl && !emailEl.value && getSavedRepEmail()) emailEl.value = getSavedRepEmail();
         var activeEmail = getEffectiveUserEmail();
         var hasCompleteProfile = hasRep && isValidEmailAddress(activeEmail);
 
@@ -1287,10 +1244,6 @@
           if (cancelBtn) cancelBtn.style.display = 'none';
           if (priceFormEl) priceFormEl.style.display = 'block';
           if (reportBtnEl) reportBtnEl.style.display = 'inline-flex';
-        }
-        if (normSupplierText(selectEl ? selectEl.value : '') !== REPORT_REP_KEY) {
-          REPORT_DATA = null;
-          REPORT_REP_KEY = '';
         }
         renderDailyStat();
       }
@@ -1317,66 +1270,45 @@
         }
       }
 
-      const EMBEDDED_CONFIG = {"brands":["Kaysalt","Kensalt","Sunsalt","Safisalt","Nyota"],"customerTypes":["Retailer","Wholesaler","Supermarket/Minimart"],"reps":[{"id":"lookup-rep-0","name":"Everylne Mutune","region":"Coast","routes":[]},{"id":"lookup-rep-1","name":"Caroline Kiilu","region":"Nairobi","routes":["Githurai","Ruiru","Kahawa West","Thika Town","Juja","Limuru","Kikuyu"]},{"id":"lookup-rep-2","name":"Emmanuel Lemayian","region":"Nairobi","routes":[]},{"id":"lookup-rep-3","name":"Erick Otieno","region":"Nairobi","routes":[]},{"id":"lookup-rep-4","name":"Lawrence Ombati","region":"North Rift","routes":[]},{"id":"lookup-rep-5","name":"Steve Kiiru","region":"North Rift","routes":[]},{"id":"lookup-rep-6","name":"Edmond Tobiko","region":"South Rift","routes":[]},{"id":"lookup-rep-7","name":"Florence Akoth","region":"South Rift","routes":[]},{"id":"lookup-rep-8","name":"Robert Opande","region":"South Rift","routes":[]},{"id":"lookup-rep-9","name":"Caleb Bore","region":"South Rift","routes":[]},{"id":"lookup-rep-10","name":"Chadwick Changamwe","region":"North Rift","routes":[]},{"id":"lookup-rep-11","name":"Elijah Amani","region":"Western","routes":[]},{"id":"lookup-rep-12","name":"Fidelis Musila","region":"Eastern","routes":[]},{"id":"lookup-rep-13","name":"Flora Kanana","region":"Central","routes":[]},{"id":"lookup-rep-14","name":"John Elima","region":"South Rift","routes":[]},{"id":"lookup-rep-15","name":"Mavine Simbiro","region":"Nairobi","routes":[]},{"id":"lookup-rep-16","name":"Susan Ouma","region":"Nyanza","routes":[]}],"suppliers":[{"id":"lookup-sup-0","name":"Dakam Chuka","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-1","name":"Gambi Chuka","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-2","name":"Jumbo Chuka","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-3","name":"Summer Embu","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-4","name":"Altowba General Store","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-5","name":"Junbu Junior Limited","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-6","name":"Abc Karatina","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-7","name":"Wama Karatina","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-8","name":"V P P Shah Kirinyaga","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-9","name":"Jumstek Enterprises Limited","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-10","name":"Central Kiriaini","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-11","name":"Hema Stores","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-12","name":"Summer Distributors Meru","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-13","name":"Shreerang","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-14","name":"Mt Kenya Meru","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-15","name":"Magunas Muranga","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-16","name":"Mutuati Kamukunji","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-17","name":"V P P Shah Mwea","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-18","name":"Kugeria Nanyuki","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-19","name":"Summer Nyeri","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-20","name":"United Runyenjes","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-21","name":"Magunas Makutano","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-22","name":"Dotcom Ugweri","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-23","name":"Gilanis Nyeri","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-24","name":"Magunas Kirinyaga","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-25","name":"Magunas Meru","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-26","name":"Promize Nyeri","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-27","name":"Munesh","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-28","name":"Murata","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-29","name":"Wandinda","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-30","name":"Focus","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-31","name":"Linco Stores","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-32","name":"Rapho","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-33","name":"Wa Carol","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-34","name":"Mac Steve","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-35","name":"Jamii","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-36","name":"Kapalo","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-37","name":"Kamaku","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-38","name":"Warimi","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-39","name":"Bidii","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-40","name":"Cumulus","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-41","name":"Jikaze","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-42","name":"Cozras Enterprises Limited","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-43","name":"Harekrishna","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-44","name":"Henry Mati Mujuri","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-45","name":"Huruma","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-46","name":"Jedito","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-47","name":"Laare Kamukunji","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-48","name":"Rashma Stores Ltd","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-49","name":"Shukran Food Stores","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-50","name":"V P P Shah Meru","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-51","name":"Watiri","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-52","name":"Kanini Haraka Maua","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-53","name":"Kanini Haraka Meru","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-54","name":"Kanini Haraka Karatina","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-55","name":"Kanini Haraka Embu","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-56","name":"Bansi Kisumu","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-57","name":"Bansi Migori","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-58","name":"Chebaibai Kisumu","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-59","name":"Damasa Foodstaffs Limited","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-60","name":"Gilanis Kisii","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-61","name":"Gilanis Kisumu","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-62","name":"Gilanis Migori","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-63","name":"Gusii Matt","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-64","name":"Kailashnath Enterprises Ltd","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-65","name":"Kajamalanga General Stores","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-66","name":"Kanyauyoma Traders","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-67","name":"Kisii Discount Store Limited","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-68","name":"Labh Wholesale Ltd","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-69","name":"Lesphine Enterprises","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-70","name":"Ouru Super Stores Limited","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-71","name":"Pramukh Homabay","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-72","name":"Pramukh Kisumu","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-73","name":"Ray Stores Homabay","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-74","name":"Scooby Enterprises","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-75","name":"Shreeji Kisumu","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-76","name":"Shreeji Migori","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-77","name":"Such Enterprises","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-78","name":"Sujata Enterprises Limited","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-79","name":"Tridah Wholesalers Ltd","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-80","name":"Zurikart Traders","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-81","name":"Beko Distributors","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-82","name":"Ben Traders","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-83","name":"Chebaibai Traders Limited","category":"Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-84","name":"Cheruiyot Wholesalers","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-85","name":"Domtila Wholesalers","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-86","name":"Hellro Stores","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-87","name":"Ilani Wholesalers","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-88","name":"Jannagele Wholesalers","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-89","name":"Jerem Wholesalers","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-90","name":"Jinal Wholesalers Limited","category":"Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-91","name":"Joseph Mutai Wholesalers","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-92","name":"K-Matt Distributors","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-93","name":"Kapko Wholesalers Ltd","category":"Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-94","name":"Kaplomboi Wholesaler","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-95","name":"Ken Center","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-96","name":"Ken Shoppers Wholesalers","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-97","name":"Kericho Wholesalers","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-98","name":"Keti Matt Wholesalers","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-99","name":"Khailas Wholesalers","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-100","name":"Kinsco Traders","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-101","name":"Kipchimatt Enterprises  Kapsoit","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-102","name":"Kipchimatt Wholesalers","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-103","name":"Manali Distributors","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-104","name":"Ndanai Rahisi","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-105","name":"Nemeka Enterprises","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-106","name":"Oldany Wholesalers","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-107","name":"Parsons Wholesalers","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-108","name":"Ray Stores Kericho","category":"Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-109","name":"Samchir Enterprises","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-110","name":"Sotik Central Stores Limited","category":"Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-111","name":"Bansi Nakuru","category":"Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-112","name":"Bargain Express Traders Limited","category":"Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-113","name":"Corner Store Molo Limited","category":"Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-114","name":"Dilpa Limited","category":"Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-115","name":"Gilanis Nakuru","category":"Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-116","name":"Jaykay Enterprises Ltd.","category":"Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-117","name":"Jomaki","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-118","name":"Kandaz Wholesale","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-119","name":"Magunas Nakuru","category":"Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-120","name":"Mike Power Wholesalers Limited","category":"Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-121","name":"Oloonkiya Wholesalers","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-122","name":"Wa Elvis Wholesaler","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-123","name":"Kanini Haraka Narok","category":"Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-124","name":"Kanini Haraka Nakuru","category":"Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-125","name":"Kanini Haraka Naivasha","category":"Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-126","name":"Topline Narok","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-127","name":"Adan Ali Adan","category":"Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-128","name":"Aditya Wholesalers Limited","category":"Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-129","name":"Amor Alpha Shop","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-130","name":"Ansh Enterprises","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-131","name":"Aryan Distributor","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-132","name":"Bidii Traders","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-133","name":"Cairo Mart Wholesalers","category":"Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-134","name":"Centre Wholesalers","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-135","name":"Dacl Wholesale","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-136","name":"Dashama Wholesale","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-137","name":"Discount Supermarket Wholesalers","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-138","name":"Frankmart Supermarket & Wholesale","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-139","name":"Highmart Wholesalers","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-140","name":"Hope Traders","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-141","name":"Hoyoo Mart Wholesalers","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-142","name":"Ibrahim Mohamed Bulle","category":"Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-143","name":"Jarosa Traders","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-144","name":"Jay Maruti Traders","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-145","name":"Jay Swaminarayan","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-146","name":"Kaval Enterprises","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-147","name":"Khetia Drapers Bungoma","category":"Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-148","name":"Khetia Drapers Kakamega","category":"Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-149","name":"Lesphine Investments Busia","category":"Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-150","name":"Mahadev Drapers Limited","category":"Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-151","name":"Maisha Mart Wholesalers","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-152","name":"Mohan Naran","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-153","name":"New Adatia Wholesalers","category":"Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-154","name":"New Khamulati Traders","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-155","name":"Nidhi Distributors","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-156","name":"Okochi Traders","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-157","name":"Orio Wholesalers","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-158","name":"Pramukh Distributor","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-159","name":"Radhe Patel Wholesale","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-160","name":"Roibu Drapers Distributors","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-161","name":"Ronak Agrovet Limited","category":"Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-162","name":"Satt Swami Wholesalers And Retailer","category":"Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-163","name":"Shajanand Enterprises","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-164","name":"Shop N Save Supermarket Wholesalers","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-165","name":"Tawakal Stores","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-166","name":"Yako Wholesaler","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-167","name":"Amos Kitonga","category":"Distributor","region":"Eastern","counties":[],"brands":[]},{"id":"lookup-sup-168","name":"Bus Bul Trading Co. Limited","category":"Distributor","region":"Eastern","counties":[],"brands":[]},{"id":"lookup-sup-169","name":"Happy Desire Store","category":"Distributor","region":"Eastern","counties":[],"brands":[]},{"id":"lookup-sup-170","name":"Kilwa Agencies Limited","category":"Distributor","region":"Eastern","counties":[],"brands":[]},{"id":"lookup-sup-171","name":"Magunas Kitui","category":"Distributor","region":"Eastern","counties":[],"brands":[]},{"id":"lookup-sup-172","name":"Malonza Albanus Kyalo","category":"Distributor","region":"Eastern","counties":[],"brands":[]},{"id":"lookup-sup-173","name":"Mt Kenya Machakos","category":"Distributor","region":"Eastern","counties":[],"brands":[]},{"id":"lookup-sup-174","name":"Mt Kenya Mwingi","category":"Distributor","region":"Eastern","counties":[],"brands":[]},{"id":"lookup-sup-175","name":"Sasa Wholesalers Limited","category":"Distributor","region":"Eastern","counties":[],"brands":[]},{"id":"lookup-sup-176","name":"Sixtus Mzalendo Wholesalers","category":"Distributor","region":"Eastern","counties":[],"brands":[]},{"id":"lookup-sup-177","name":"Summer Millers","category":"Distributor","region":"Eastern","counties":[],"brands":[]},{"id":"lookup-sup-178","name":"Ahlan Wholesalers Limited","category":"Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-179","name":"Alfazan Distributors","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-180","name":"Alkins Distributor","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-181","name":"Bei Bora","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-182","name":"Best Size Wholesalers","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-183","name":"Better Deal","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-184","name":"Better Deal Wholesalers Limited","category":"Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-185","name":"Capital Store","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-186","name":"Daily Needs","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-187","name":"Diligent Supplies Ltd","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-188","name":"Early Chopper Wholesalers","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-189","name":"Fourways Kitengela","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-190","name":"Fourways Uplands","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-191","name":"Gawanji Distributors Ltd","category":"Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-192","name":"Gilanis Sigona","category":"Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-193","name":"Gitari Stores","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-194","name":"I&G Distributors","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-195","name":"Jumra Distributors","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-196","name":"Junior Mini Store","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-197","name":"Kamal Distributors Ltd","category":"Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-198","name":"Kamirithu Stores","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-199","name":"Khetia Drapers Ruiru","category":"Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-200","name":"Kimusho Distributor","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-201","name":"Lukman Wholesalers Limited","category":"Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-202","name":"Madina Wholesalers","category":"Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-203","name":"Magunas Babadogo","category":"Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-204","name":"Mosbet Distributor","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-205","name":"Mt Kenya Mlolongo","category":"Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-206","name":"Nguku Distributors","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-207","name":"Omega Distributors","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-208","name":"Oyake Distributor","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-209","name":"Pabari Energy Limited","category":"Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-210","name":"Rcm Enterprise","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-211","name":"Remaken Distributors Ltd","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-212","name":"Salama Two Wholesalers Limited","category":"Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-213","name":"Sam West Distributors Ltd","category":"Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-214","name":"Sema Distributors Limited","category":"Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-215","name":"Senza Distributor Mlolongo","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-216","name":"Senza Distributor Pipeline","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-217","name":"Sk Nafaka Commodities","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-218","name":"Summer Africa Ltd","category":"Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-219","name":"Summer Millers","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-220","name":"Takbir Distributor","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-221","name":"Tender Store","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-222","name":"Topline Limuru","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-223","name":"Umiya Distributors","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-224","name":"V-Man Distributors","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-225","name":"Veew Distributors","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-226","name":"Victual Distributors","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-227","name":"Walala Wholesalers","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-228","name":"Zaruq Distributor","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-229","name":"Zaruq Store Limited","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-230","name":"Adan Muhammad Traders","category":"Sub-Distributor","region":"North Rift","counties":[],"brands":[]},{"id":"lookup-sup-231","name":"Amritlal","category":"Sub-Distributor","region":"North Rift","counties":[],"brands":[]},{"id":"lookup-sup-232","name":"Bare Travel Agency Limited","category":"Distributor","region":"North Rift","counties":[],"brands":[]},{"id":"lookup-sup-233","name":"Chemelil Wholesalers & Distributor","category":"Sub-Distributor","region":"North Rift","counties":[],"brands":[]},{"id":"lookup-sup-234","name":"Cherangani Hills Ltd","category":"Distributor","region":"North Rift","counties":[],"brands":[]},{"id":"lookup-sup-235","name":"Danmercy Traders","category":"Distributor","region":"North Rift","counties":[],"brands":[]},{"id":"lookup-sup-236","name":"Dubai Gabkey Traders Limited","category":"Distributor","region":"North Rift","counties":[],"brands":[]},{"id":"lookup-sup-237","name":"Eldoret Packers Limited","category":"Distributor","region":"North Rift","counties":[],"brands":[]},{"id":"lookup-sup-238","name":"G.H Tanna & Sons Ltd","category":"Distributor","region":"North Rift","counties":[],"brands":[]},{"id":"lookup-sup-239","name":"Gilanis Eldoret","category":"Distributor","region":"North Rift","counties":[],"brands":[]},{"id":"lookup-sup-240","name":"Jalaram Drapers Limited","category":"Distributor","region":"North Rift","counties":[],"brands":[]},{"id":"lookup-sup-241","name":"Jamii Distributors E.A Limited","category":"Distributor","region":"North Rift","counties":[],"brands":[]},{"id":"lookup-sup-242","name":"Jubilee Merchants Ltd","category":"Distributor","region":"North Rift","counties":[],"brands":[]},{"id":"lookup-sup-243","name":"Kabo Ventures Limited","category":"Distributor","region":"North Rift","counties":[],"brands":[]},{"id":"lookup-sup-244","name":"Keiyo Distributors Limited","category":"Distributor","region":"North Rift","counties":[],"brands":[]},{"id":"lookup-sup-245","name":"Khetia Drapers Eldoret","category":"Distributor","region":"North Rift","counties":[],"brands":[]},{"id":"lookup-sup-246","name":"Khetia Drapers Kitale","category":"Distributor","region":"North Rift","counties":[],"brands":[]},{"id":"lookup-sup-247","name":"Khetia Garments Ltd","category":"Distributor","region":"North Rift","counties":[],"brands":[]},{"id":"lookup-sup-248","name":"Mukai","category":"Sub-Distributor","region":"North Rift","counties":[],"brands":[]},{"id":"lookup-sup-249","name":"Neematt","category":"Sub-Distributor","region":"North Rift","counties":[],"brands":[]},{"id":"lookup-sup-250","name":"Tiarana (Baico)","category":"Sub-Distributor","region":"North Rift","counties":[],"brands":[]}],"routeCounties":{}};
+      const EMBEDDED_CONFIG = {"brands":["Kaysalt","Kensalt","Sunsalt","Safisalt"],"customerTypes":["Retailer","Wholesaler","Supermarket/Minimart"],"reps":[{"id":"rep-1","name":"Caroline Kiilu","role":"RSR","region":"Nairobi","routes":["Bisil/Ngatatoek","Daystar /Kinanie /Devki","Isinya/Kisaju","Kajiado","Kimalat/Korompoi/Yukos","Kiserian","Kitengela","Machakos Junction","Mlolongo-Athiriver"]},{"id":"rep-2","name":"Emmanuel Lemayian","role":"RSR","region":"Nairobi","routes":["Eastleigh","Gikomba","Kasarani","Embakasi","Kangemi","Kawangware"]},{"id":"rep-3","name":"Erick Otieno","role":"RSR","region":"Nairobi","routes":["Githurai","Ruiru","Kahawa West","Thika Road","Juja"]},{"id":"rep-rss-nairobi","name":"Peter Mwangi","role":"RSS","region":"Nairobi","routes":[]},{"id":"rep-4","name":"Grace Wanjiku","role":"RSR","region":"Central","routes":["Nyeri Town","Karatina","Kerugoya","Sagana","Kenol","Murang'a Town"]},{"id":"rep-rss-central","name":"James Kamau","role":"RSS","region":"Central","routes":[]},{"id":"rep-5","name":"Everlne Mutune","role":"RSR","region":"Coast","routes":["Kongowea","Changamwe","Likoni","Mtwapa","Malindi","Ukunda","Voi"]},{"id":"rep-6","name":"Lawrence Ombati","role":"RSR","region":"North Rift","routes":["Eldoret West","Langas","Kitale","Kapsabet","Iten"]},{"id":"rep-7","name":"Edmond Tobiko","role":"RSR","region":"South Rift 1","routes":["Nakuru CBD","Naivasha","Gilgil","Narok"]},{"id":"rep-8","name":"Florence Akoth","role":"RSR","region":"South Rift 2","routes":["Kericho Town","Bomet","Sotik","Litein"]},{"id":"rep-rss-sr1","name":"Robert Opande","role":"RSS","region":"South Rift 1","routes":[]},{"id":"rep-9","name":"Faith Ochieng","role":"RSR","region":"Nyanza","routes":["Kondele","Kibuye","Kisii CBD","Homa Bay","Migori","Bondo"]},{"id":"rep-10","name":"David Wekesa","role":"RSR","region":"Western","routes":["Kakamega CBD","Bungoma","Webuye","Mbale","Busia Border"]},{"id":"rep-11","name":"Esther Mutua","role":"RSR","region":"Eastern","routes":["Machakos Town","Mlolongo","Kitui","Wote","Embu Town","Meru Makutano"]},{"id":"rep-12","name":"Abdi Mohamed","role":"RSR","region":"North Eastern","routes":["Garissa Town","Madogo","Wajir CBD","Mandera Town"]}],"suppliers":[{"id":"sup-1","name":"Sam West Distributors","category":"Distributor","region":"Central","counties":["Kiambu","Murang'a","Kirinyaga"],"brands":["Kaysalt","Kensalt","Sunsalt","Safisalt"]},{"id":"sup-2","name":"Sema Distributors","category":"Distributor","region":"Central","counties":["Kiambu","Nyeri","Nyandarua"],"brands":["Kaysalt","Kensalt","Sunsalt","Safisalt"]},{"id":"sup-3","name":"Dakam Chuka","category":"Sub-Distributor","region":"Central","counties":["Embu","Tharaka-Nithi"],"brands":["Kaysalt","Kensalt","Sunsalt"]},{"id":"sup-4","name":"Gambi Chuka","category":"Sub-Distributor","region":"Central","counties":["Embu","Isiolo","Meru"],"brands":["Kaysalt","Kensalt","Sunsalt"]},{"id":"sup-5","name":"Metro Salt & Grain Distributors","category":"Distributor","region":"Nairobi","counties":["Nairobi"],"brands":["Kaysalt","Kensalt","Sunsalt","Safisalt"]},{"id":"sup-6","name":"Eastlands Supply Hub","category":"Sub-Distributor","region":"Nairobi","counties":["Nairobi"],"brands":["Kaysalt","Kensalt","Sunsalt","Safisalt"]},{"id":"sup-7","name":"Pwani Coastal Distributors","category":"Distributor","region":"Coast","counties":["Mombasa","Kwale","Kilifi","Taita-Taveta"],"brands":["Kaysalt","Kensalt","Sunsalt","Safisalt"]},{"id":"sup-8","name":"Mtwapa Creek Sub-Distributors","category":"Sub-Distributor","region":"Coast","counties":["Kilifi","Mombasa","Lamu","Tana River"],"brands":["Kaysalt","Kensalt","Sunsalt"]},{"id":"sup-9","name":"Rift Valley FMCG Distributors","category":"Distributor","region":"South Rift","counties":["Nakuru","Kericho","Bomet","Kajiado","Narok","Laikipia"],"brands":["Kaysalt","Kensalt","Sunsalt","Safisalt"]},{"id":"sup-9b","name":"Nakuru Central Distributors","category":"Distributor","region":"South Rift","counties":["Nakuru"],"brands":["Kaysalt","Kensalt","Sunsalt","Safisalt"]},{"id":"sup-9c","name":"Highland Kericho Sub-Distributors","category":"Sub-Distributor","region":"South Rift","counties":["Kericho"],"brands":["Kaysalt","Kensalt","Sunsalt"]},{"id":"sup-10","name":"North Rift Sub-Distributors","category":"Sub-Distributor","region":"North Rift","counties":["Uasin Gishu","Trans Nzoia","Nandi","Elgeyo-Marakwet","Turkana","West Pokot","Baringo","Samburu"],"brands":["Kaysalt","Kensalt","Sunsalt"]},{"id":"sup-10b","name":"Eldoret Grain Distributors","category":"Distributor","region":"North Rift","counties":["Uasin Gishu","Trans Nzoia","Nandi","Baringo"],"brands":["Kaysalt","Kensalt","Sunsalt","Safisalt"]},{"id":"sup-11","name":"Lake Basin Distributors","category":"Distributor","region":"Nyanza","counties":["Kisumu","Siaya","Homa Bay","Migori","Kisii","Nyamira"],"brands":["Kaysalt","Kensalt","Sunsalt"]},{"id":"sup-12","name":"Kisii Highland Sub-Distributors","category":"Sub-Distributor","region":"Nyanza","counties":["Kisii","Nyamira","Migori"],"brands":["Kaysalt","Sunsalt"]},{"id":"sup-13","name":"Western Frontier Distributors","category":"Distributor","region":"Western","counties":["Kakamega","Bungoma","Busia","Vihiga"],"brands":["Kaysalt","Kensalt","Sunsalt"]},{"id":"sup-14","name":"Bungoma Border Sub-Distributors","category":"Sub-Distributor","region":"Western","counties":["Bungoma","Busia"],"brands":["Kaysalt","Kensalt","Sunsalt"]},{"id":"sup-15","name":"Athi & Eastern Distributors","category":"Distributor","region":"Eastern","counties":["Machakos","Makueni","Kitui","Embu","Meru","Tharaka-Nithi","Isiolo","Marsabit"],"brands":["Kaysalt","Kensalt","Sunsalt"]},{"id":"sup-16","name":"Meru Central Sub-Distributors","category":"Sub-Distributor","region":"Eastern","counties":["Meru","Tharaka-Nithi","Embu","Isiolo"],"brands":["Kaysalt","Kensalt","Sunsalt"]},{"id":"sup-17","name":"Frontier Wholesale Distributors","category":"Distributor","region":"North Eastern","counties":["Garissa","Wajir","Mandera"],"brands":["Kaysalt","Kensalt","Sunsalt"]},{"id":"sup-18","name":"Garissa Sub-Depot Traders","category":"Sub-Distributor","region":"North Eastern","counties":["Garissa","Wajir"],"brands":["Kaysalt","Kensalt"]}],"routeCounties":{}};
       let FORM_EVENTS_BOUND = false;
 
       function initForm(config, isBackgroundRefresh) {
-        var prevRep = isBackgroundRefresh ? document.getElementById('repSelect').value : '';
-        var prevOutlet = isBackgroundRefresh ? document.getElementById('outletInput').value : '';
-        var prevCust = isBackgroundRefresh ? document.getElementById('customerTypeSelect').value : '';
-        var prevRssEl = isBackgroundRefresh ? document.getElementById('rssRepFilter') : null;
-        var prevRssFilter = prevRssEl ? prevRssEl.value : '';
-        var prevRouteEl = isBackgroundRefresh ? document.getElementById('routeField') : null;
-        var prevRoute = prevRouteEl ? prevRouteEl.value : '';
-
-        CONFIG = config;
-        if (!isBackgroundRefresh) {
-          SELECTED_BRANDS = [];
-        } else {
-          SELECTED_BRANDS = SELECTED_BRANDS.filter(function (b) {
-            return config.brands.indexOf(b) !== -1;
+        if (config && Array.isArray(config.brands)) {
+          config = Object.assign({}, config, {
+            brands: config.brands.filter(function (b) { return normSupplierText(b) !== 'nyota'; })
           });
         }
+        CONFIG = config;
+        CONFIG_VERSION++;
+        if (!isBackgroundRefresh) SELECTED_BRANDS = [];
+
         const repSelect = document.getElementById('repSelect');
         repSelect.innerHTML = '<option value="" disabled selected>Select your name...</option>' +
           config.reps.map(function (r) {
             return '<option value="' + escHtml(r.name) + '">' + escHtml(r.name) + '</option>';
           }).join('');
 
-        var savedName = prevRep || getSavedRepName();
+        var savedName = getSavedRepName();
         var normSaved = savedName ? savedName.replace(/\s+/g, ' ').trim().toLowerCase() : '';
         var matchedRep = normSaved
           ? config.reps.find(function (r) { return r.name.replace(/\s+/g, ' ').trim().toLowerCase() === normSaved; })
           : null;
-        if (matchedRep) {
-          repSelect.value = matchedRep.name;
-        } else {
-          repSelect.value = '';
-          repSelect.selectedIndex = 0;
-        }
+        if (matchedRep) repSelect.value = matchedRep.name;
 
         const custSelect = document.getElementById('customerTypeSelect');
         custSelect.innerHTML = '<option value="" disabled selected>Select customer type...</option>' +
           config.customerTypes.map(function (ct) {
             return '<option value="' + escHtml(ct) + '">' + escHtml(ct) + '</option>';
           }).join('');
-        if (prevCust && config.customerTypes.indexOf(prevCust) !== -1) {
-          custSelect.value = prevCust;
-        } else {
-          custSelect.value = '';
-          custSelect.selectedIndex = 0;
-        }
-        if (prevOutlet) {
-          document.getElementById('outletInput').value = prevOutlet;
-        }
 
-        const brandsBox = document.getElementById('brandsBox');
-        const brandBtn = document.getElementById('brandDropdownBtn');
-        const brandWrap = document.getElementById('brandDropdownWrap');
         renderBrandsDropdown();
 
         if (!FORM_EVENTS_BOUND) {
           FORM_EVENTS_BOUND = true;
+          const brandBtn = document.getElementById('brandDropdownBtn');
+          const brandsBox = document.getElementById('brandsBox');
+          const brandWrap = document.getElementById('brandDropdownWrap');
 
           brandBtn.addEventListener('click', function () {
             var isOpen = brandsBox.classList.toggle('open');
@@ -1411,169 +1343,34 @@
           });
 
           repSelect.addEventListener('change', function () {
-            if (repSelect.value) {
-              saveRepName(repSelect.value);
-              if (AUTO_USER_EMAIL || isValidEmailAddress(getEffectiveUserEmail())) {
-                toggleRepEdit(false);
-              }
-            }
+            if (repSelect.value) saveRepName(repSelect.value);
             onRepChange();
           });
-          var repEmailInputEl = document.getElementById('repEmailInput');
-          if (repEmailInputEl) {
-            repEmailInputEl.addEventListener('keydown', function (e) {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                confirmRepIdentity();
-              }
-            });
-          }
-          custSelect.addEventListener('change', updateCustomerTypePriceUi);
+
+          custSelect.addEventListener('change', function () {
+            updateCustomerTypePriceUi();
+          });
+
           document.getElementById('outletInput').addEventListener('input', checkDuplicateOutlet);
           document.getElementById('routeContainer').addEventListener('change', function (e) {
             if (e.target && e.target.id === 'routeField') {
-              saveCurrentRoutePref();
               checkDuplicateOutlet();
               renderBrandSections();
             }
           });
-          document.getElementById('brandSections').addEventListener('change', function (e) {
-            if (e.target && e.target.classList && e.target.classList.contains('sup-select') && e.target.value) {
-              pushRecentSupplier(e.target.value);
-            }
+
+          document.getElementById('brandSections').addEventListener('input', function () {
+            refreshAllPriceFeedback();
           });
-          document.getElementById('brandSections').addEventListener('input', refreshAllPriceFeedback);
-          if (typeof window !== 'undefined' && window.addEventListener) {
-            window.addEventListener('online', function () {
-              flushOfflineQueue();
-            });
-          }
+
+          window.addEventListener('online', flushOfflineQueue);
         }
 
         toggleRepEdit(!matchedRep || !isValidEmailAddress(getEffectiveUserEmail()));
         onRepChange();
-        if (isBackgroundRefresh) {
-          if (prevRssFilter) {
-            var rssEl = document.getElementById('rssRepFilter');
-            if (rssEl && Array.prototype.some.call(rssEl.options, function (o) { return o.value === prevRssFilter; })) {
-              rssEl.value = prevRssFilter;
-              updateRssRouteOptions();
-            }
-          }
-          if (prevRoute) {
-            var routeEl = document.getElementById('routeField');
-            if (routeEl) {
-              if (routeEl.tagName === 'SELECT') {
-                if (Array.prototype.some.call(routeEl.options, function (o) { return o.value === prevRoute; })) {
-                  routeEl.value = prevRoute;
-                }
-              } else {
-                routeEl.value = prevRoute;
-              }
-            }
-          }
-          renderBrandSections();
-        }
         renderDailyStat();
         renderOfflineBar();
         checkDuplicateOutlet();
-      }
-
-      var CURRENT_RSS_ROUTES = [];
-
-      function updateRssRouteOptions() {
-        var repFilter = document.getElementById('rssRepFilter');
-        var searchEl = document.getElementById('routeSearchInput');
-        var selectEl = document.getElementById('routeField');
-        if (!selectEl) return;
-
-        var selectedRepFilter = repFilter ? repFilter.value : '';
-        if (!selectedRepFilter) {
-          if (searchEl) searchEl.style.display = 'none';
-          selectEl.disabled = true;
-          selectEl.innerHTML = '<option value="" disabled selected>Select rep first...</option>';
-          selectEl.value = '';
-          selectEl.selectedIndex = 0;
-          return;
-        }
-        selectEl.disabled = false;
-        var q = searchEl ? searchEl.value.trim().toLowerCase() : '';
-
-        var repScopedSeen = {};
-        var repScopedCount = 0;
-        CURRENT_RSS_ROUTES.forEach(function (item) {
-          if (item.repName === selectedRepFilter) {
-            if (!repScopedSeen[item.route]) {
-              repScopedSeen[item.route] = true;
-              repScopedCount++;
-            }
-          }
-        });
-
-        var filtered = CURRENT_RSS_ROUTES.filter(function (item) {
-          var matchesRep = item.repName === selectedRepFilter;
-          var matchesQuery = !q || item.route.toLowerCase().indexOf(q) !== -1 || item.repName.toLowerCase().indexOf(q) !== -1;
-          return matchesRep && matchesQuery;
-        });
-
-        var seen = {};
-        var unique = [];
-        filtered.forEach(function (item) {
-          if (!seen[item.route]) {
-            seen[item.route] = true;
-            unique.push(item);
-          }
-        });
-
-        if (searchEl) {
-          searchEl.style.display = repScopedCount > 15 ? 'block' : 'none';
-        }
-
-        var prev = selectEl.value;
-        var capped = unique.slice(0, 20);
-        if (!capped.length) {
-          selectEl.innerHTML = '<option value="">No matching route found</option>';
-          selectEl.value = '';
-          return;
-        }
-        selectEl.innerHTML = '<option value="" disabled selected>Select route...</option>' +
-          capped.map(function (item) {
-            return '<option value="' + escHtml(item.route) + '">' + escHtml(item.route) + '</option>';
-          }).join('');
-        if (prev && capped.some(function (item) { return item.route === prev; })) {
-          selectEl.value = prev;
-        } else {
-          selectEl.value = '';
-          selectEl.selectedIndex = 0;
-        }
-      }
-
-      var CURRENT_RSR_ROUTES = [];
-
-      function updateRsrRouteOptions() {
-        var searchEl = document.getElementById('rsrRouteSearch');
-        var selectEl = document.getElementById('routeField');
-        if (!selectEl) return;
-        var q = searchEl ? searchEl.value.trim().toLowerCase() : '';
-        var filtered = CURRENT_RSR_ROUTES.filter(function (rt) {
-          return !q || rt.toLowerCase().indexOf(q) !== -1;
-        }).slice(0, 25);
-        if (!filtered.length) {
-          selectEl.innerHTML = '<option value="">No matching route found</option>';
-          selectEl.value = '';
-          return;
-        }
-        var prev = selectEl.value;
-        selectEl.innerHTML = '<option value="" disabled selected>Select route...</option>' +
-          filtered.map(function (rt) {
-            return '<option value="' + escHtml(rt) + '">' + escHtml(rt) + '</option>';
-          }).join('');
-        if (prev && filtered.indexOf(prev) !== -1) {
-          selectEl.value = prev;
-        } else {
-          selectEl.value = '';
-          selectEl.selectedIndex = 0;
-        }
       }
 
       function onRepChange() {
@@ -1587,53 +1384,10 @@
           return;
         }
 
-        const isRSS = normalizeRole(rep.role) === 'RSS';
-        if (isRSS) {
-          var supervised = getSupervisedReps(rep);
-          CURRENT_RSS_ROUTES = [];
-          supervised.forEach(function (sr) {
-            (sr.routes || []).forEach(function (rt) {
-              CURRENT_RSS_ROUTES.push({ repName: sr.name, route: rt });
-            });
-          });
-          (rep.routes || []).forEach(function (rt) {
-            CURRENT_RSS_ROUTES.push({ repName: rep.name, route: rt });
-          });
-
-          if (CURRENT_RSS_ROUTES.length) {
-            var filterReps = supervised.slice();
-            if (rep.routes && rep.routes.length) {
-              filterReps.push(rep);
-            }
-            var repOptions = '<option value="" disabled selected>Select rep...</option>' +
-              filterReps.map(function (sr) {
-                return '<option value="' + escHtml(sr.name) + '">' + escHtml(sr.name) + ' (' + (sr.routes || []).length + ')</option>';
-              }).join('');
-
-            routeContainer.innerHTML =
-              '<select id="rssRepFilter" style="margin-bottom:6px;height:30px;font-size:12px;" onchange="var rf=document.getElementById(\'routeField\');if(rf)rf.value=\'\';updateRssRouteOptions();renderBrandSections();checkDuplicateOutlet()">' + repOptions + '</select>' +
-              '<input id="routeSearchInput" type="text" placeholder="Type to search routes..." style="margin-bottom:6px;display:none;" oninput="updateRssRouteOptions();renderBrandSections();checkDuplicateOutlet()" />' +
-              '<select id="routeField" disabled required><option value="" disabled selected>Select rep first...</option></select>';
-            var rssInitEl = document.getElementById('rssRepFilter');
-            if (rssInitEl) { rssInitEl.value = ''; rssInitEl.selectedIndex = 0; }
-            updateRssRouteOptions();
-          } else {
-            routeContainer.innerHTML = '<input id="routeField" type="text" placeholder="Enter route (e.g. Kitengela)" required />';
-          }
-        } else if (rep.routes && rep.routes.length) {
-          CURRENT_RSR_ROUTES = rep.routes.slice();
-          if (CURRENT_RSR_ROUTES.length > 15) {
-            routeContainer.innerHTML =
-              '<input id="rsrRouteSearch" type="text" placeholder="Search routes..." style="margin-bottom:6px;height:30px;font-size:12px;" oninput="updateRsrRouteOptions();renderBrandSections()" />' +
-              '<select id="routeField" required></select>';
-            updateRsrRouteOptions();
-          } else {
-            routeContainer.innerHTML = '<select id="routeField" required><option value="" disabled selected>Select route...</option>' + CURRENT_RSR_ROUTES.map(function (rt) {
-              return '<option value="' + escHtml(rt) + '">' + escHtml(rt) + '</option>';
-            }).join('') + '</select>';
-            var rsrInitEl = document.getElementById('routeField');
-            if (rsrInitEl) { rsrInitEl.value = ''; rsrInitEl.selectedIndex = 0; }
-          }
+        if (rep.routes && rep.routes.length) {
+          routeContainer.innerHTML = '<select id="routeField" required><option value="" disabled selected>Select route...</option>' + rep.routes.map(function (rt) {
+            return '<option value="' + escHtml(rt) + '">' + escHtml(rt) + '</option>';
+          }).join('') + '</select>';
         } else {
           routeContainer.innerHTML = '<input id="routeField" type="text" placeholder="Enter route (e.g. Kitengela)" required />';
         }
@@ -1642,99 +1396,20 @@
         checkDuplicateOutlet();
       }
 
-      function getCategorizedSuppliers(brand, regionRaw) {
-        var regional = filterSuppliersForRegion(CONFIG.suppliers, regionRaw, brand);
-        var distributors = regional.filter(function (s) { return !isSubDistributorCat(s.category); });
-        var subDistributors = regional.filter(function (s) { return isSubDistributorCat(s.category); });
-        return {
-          distributors: distributors,
-          subDistributors: subDistributors,
-          defaultCategory: distributors.length ? 'Distributor' : 'Sub-Distributor',
-          all: regional
-        };
-      }
-
       var SKU_SIZES = ['500g', '1kg', '2kg'];
       var SKU_PACKS_PER_BALE = { '500g': 40, '1kg': 20, '2kg': 10 };
-      var RETAIL_MAX_PACKET_PRICE = 110;
       var RETAIL_MAX_PACKET_PRICE_BY_SKU = { '500g': 40, '1kg': 60, '2kg': 110 };
 
       function isPacketSellingCustomer(customerType) {
         return customerType === 'Retailer' || customerType === 'Supermarket/Minimart';
       }
 
-      function validateSkuPricePair(customerType, brand, sku, buyRaw, sellRaw) {
-        var buyTrim = String(buyRaw == null ? '' : buyRaw).trim();
-        var sellTrim = String(sellRaw == null ? '' : sellRaw).trim();
-        var buy = Number(buyTrim);
-        var sell = Number(sellTrim);
-
-        if (buyTrim !== '' && (!isFinite(buy) || buy <= 0)) {
-          return 'Buying price for ' + brand + ' ' + sku + ' must be greater than 0.';
-        }
-        if (sellTrim !== '' && (!isFinite(sell) || sell <= 0)) {
-          return 'Selling price for ' + brand + ' ' + sku + ' must be greater than 0.';
-        }
-
-        if (!customerType) {
-          return null;
-        }
-        var isPacketSeller = isPacketSellingCustomer(customerType);
-        var maxRetailPrice = RETAIL_MAX_PACKET_PRICE_BY_SKU[sku] || RETAIL_MAX_PACKET_PRICE;
-        if (sellTrim !== '' && isPacketSeller && sell > maxRetailPrice) {
-          return customerType + ' selling price for ' + brand + ' ' + sku + ' cannot exceed ' + maxRetailPrice + '.';
-        }
-
-        if (buyTrim !== '' && sellTrim !== '') {
-          var packs = SKU_PACKS_PER_BALE[sku] || 1;
-          if (isPacketSeller) {
-            var baleEq = sell * packs;
-            if (baleEq <= buy) {
-              return 'Selling price for ' + brand + ' ' + sku + ' must be higher than buying price.';
-            }
-          } else if (sell <= buy) {
-            return 'Selling price for ' + brand + ' ' + sku + ' must be higher than buying price.';
-          }
-        }
-
-        return null;
-      }
-
-      function getSkuMarginInfo(customerType, sku, buyRaw, sellRaw) {
-        if (!customerType) return null;
-        var sellTrim = String(sellRaw == null ? '' : sellRaw).trim();
-        var buyTrim = String(buyRaw == null ? '' : buyRaw).trim();
-        var sell = Number(sellTrim);
-        var buy = Number(buyTrim);
-
-        var isPacketSeller = isPacketSellingCustomer(customerType);
-        var maxRetailPrice = RETAIL_MAX_PACKET_PRICE_BY_SKU[sku] || RETAIL_MAX_PACKET_PRICE;
-        if (sellTrim !== '' && isPacketSeller && isFinite(sell) && sell > maxRetailPrice) {
-          return { label: 'Max ' + maxRetailPrice, isInvalid: true };
-        }
-        if (buyTrim === '' || sellTrim === '' || !isFinite(buy) || !isFinite(sell) || buy <= 0) {
-          return null;
-        }
-
-        var packs = SKU_PACKS_PER_BALE[sku] || 1;
-        if (isPacketSeller) {
-          var diffPacket = sell * packs - buy;
-          return {
-            label: (diffPacket >= 0 ? '+' : '') + Math.round(diffPacket),
-            isInvalid: diffPacket <= 0
-          };
-        }
-
-        var diff = sell - buy;
-        return {
-          label: (diff >= 0 ? '+' : '') + Math.round(diff),
-          isInvalid: diff <= 0
-        };
+      function isSupermarketCustomer(customerType) {
+        return String(customerType || '').trim().toLowerCase() === 'supermarket/minimart';
       }
 
       function getSellingPriceLabel(customerType) {
-        if (customerType === 'Wholesaler') return 'Bales';
-        return 'Packets';
+        return customerType === 'Wholesaler' ? 'Bales' : 'Packets';
       }
 
       function updateCustomerTypePriceUi() {
@@ -1746,13 +1421,10 @@
           lbl.textContent = labelText;
         });
         SKU_SIZES.forEach(function (sku) {
-          var maxRetailPrice = RETAIL_MAX_PACKET_PRICE_BY_SKU[sku] || RETAIL_MAX_PACKET_PRICE;
+          var maxRetailPrice = RETAIL_MAX_PACKET_PRICE_BY_SKU[sku];
           document.querySelectorAll('.sp-' + sku).forEach(function (inp) {
-            if (isRetailer) {
-              inp.setAttribute('max', String(maxRetailPrice));
-            } else {
-              inp.removeAttribute('max');
-            }
+            if (isRetailer) inp.setAttribute('max', String(maxRetailPrice));
+            else inp.removeAttribute('max');
           });
         });
         refreshAllPriceFeedback();
@@ -1761,128 +1433,58 @@
       function refreshAllPriceFeedback() {
         var custEl = document.getElementById('customerTypeSelect');
         var customerType = custEl ? custEl.value : 'Retailer';
+        var isRetailer = isPacketSellingCustomer(customerType);
+
         document.querySelectorAll('.brand-section').forEach(function (sec) {
-          var brand = sec.getAttribute('data-brand');
-          var firstErr = null;
           SKU_SIZES.forEach(function (sku) {
             var bpEl = sec.querySelector('.bp-' + sku);
             var spEl = sec.querySelector('.sp-' + sku);
             var marginEl = sec.querySelector('.margin-' + sku);
-            var buyRaw = bpEl ? bpEl.value : '';
-            var sellRaw = spEl ? spEl.value : '';
-            var err = validateSkuPricePair(customerType, brand, sku, buyRaw, sellRaw);
-            if (err && !firstErr) firstErr = err;
-            if (spEl) {
-              if (err) {
-                spEl.classList.add('input-err');
-              } else {
-                spEl.classList.remove('input-err');
-              }
-            }
-            var info = getSkuMarginInfo(customerType, sku, buyRaw, sellRaw);
-            if (marginEl) {
-              if (info) {
-                marginEl.textContent = info.label;
-                marginEl.className = 'sku-margin margin-' + sku + (info.isInvalid ? ' err' : ' ok');
-              } else {
-                marginEl.textContent = '—';
-                marginEl.className = 'sku-margin margin-' + sku;
-              }
+            var buy = Number(bpEl ? bpEl.value : 0);
+            var sell = Number(spEl ? spEl.value : 0);
+            if (!marginEl) return;
+
+            if (buy > 0 && sell > 0) {
+              var diff = isRetailer ? (sell * (SKU_PACKS_PER_BALE[sku] || 1) - buy) : (sell - buy);
+              marginEl.textContent = (diff >= 0 ? '+' : '') + Math.round(diff);
+              marginEl.className = 'sku-margin margin-' + sku + (diff > 0 ? ' ok' : ' err');
+            } else {
+              marginEl.textContent = '—';
+              marginEl.className = 'sku-margin margin-' + sku;
             }
           });
-          var errBox = sec.querySelector('.brand-price-err');
-          if (errBox) {
-            if (firstErr) {
-              errBox.textContent = firstErr;
-              errBox.style.display = 'block';
-            } else {
-              errBox.textContent = '';
-              errBox.style.display = 'none';
-            }
-          }
         });
-      }
-
-      function getRouteResolvedCounty() {
-        var routeEl = document.getElementById('routeField');
-        var rVal = routeEl ? String(routeEl.value || '').replace(/\s+/g, ' ').trim().toLowerCase() : '';
-        return (CONFIG && CONFIG.routeCounties && rVal) ? (CONFIG.routeCounties[rVal] || '') : '';
-      }
-
-      function buildSupplierOptionsHtml(suppliersList, catLabel) {
-        if (!suppliersList || !suppliersList.length) {
-          return '<option value="">No ' + escHtml(catLabel) + 's in region</option>';
-        }
-        var baseOpt = '<option value="">Select ' + escHtml(catLabel) + '...</option>';
-        return baseOpt + suppliersList.map(function (s) {
-          return '<option value="' + escHtml(s.name) + '">' + escHtml(s.name) + '</option>';
-        }).join('');
-      }
-
-      function applyFirstSupplierToAll() {
-        var sections = document.querySelectorAll('.brand-section');
-        if (sections.length < 2) return;
-        var firstSec = sections[0];
-        var firstType = firstSec.querySelector('.sup-type-select').value;
-        var firstSup = firstSec.querySelector('.sup-select').value;
-        if (!firstSup) {
-          var msg = document.getElementById('statusMsg');
-          msg.textContent = 'Select a supplier on ' + firstSec.getAttribute('data-brand') + ' first.';
-          msg.className = 'msg err';
-          return;
-        }
-        for (var i = 1; i < sections.length; i++) {
-          var sec = sections[i];
-          var typeEl = sec.querySelector('.sup-type-select');
-          if (typeEl && typeEl.value !== firstType) {
-            typeEl.value = firstType;
-            filterBrandSuppliers(typeEl);
-          }
-          var supEl = sec.querySelector('.sup-select');
-          if (supEl && Array.prototype.some.call(supEl.options, function (o) { return o.value === firstSup; })) {
-            supEl.value = firstSup;
-          }
-        }
       }
 
       function renderBrandSections() {
         const custEl = document.getElementById('customerTypeSelect');
         const customerType = custEl ? custEl.value : '';
-        const isRetailer = isPacketSellingCustomer(customerType);
-        const selectedBrands = SELECTED_BRANDS.slice();
-
         const container = document.getElementById('brandSections');
-        if (!selectedBrands.length) {
+        if (!SELECTED_BRANDS.length) {
           container.innerHTML = '';
           return;
         }
-        container.innerHTML = selectedBrands.map(function (brand, brandIdx) {
 
+        container.innerHTML = SELECTED_BRANDS.map(function (brand) {
           const sellLabel = getSellingPriceLabel(customerType);
-          const applyAllBtn = brandIdx === 0 && selectedBrands.length > 1
-            ? '<button type="button" class="mini-link-btn" onclick="applyFirstSupplierToAll()">Copy supplier to all</button>'
-            : '';
-
           var rowsHtml = SKU_SIZES.map(function (sku) {
-            var maxRetailPrice = RETAIL_MAX_PACKET_PRICE_BY_SKU[sku] || RETAIL_MAX_PACKET_PRICE;
-            var maxAttr = isRetailer ? ' max="' + maxRetailPrice + '"' : '';
             return '<tr>' +
               '<td class="sku-label">' + sku + '</td>' +
-              '<td><input type="number" inputmode="decimal" step="0.01" min="0" class="bp-' + sku + '" aria-label="' + escHtml(brand) + ' ' + sku + ' buy price" placeholder="0" /></td>' +
-              '<td><input type="number" inputmode="decimal" step="0.01" min="0"' + maxAttr + ' class="sp-' + sku + '" aria-label="' + escHtml(brand) + ' ' + sku + ' sell price" placeholder="0" /></td>' +
+              '<td><input type="number" inputmode="decimal" step="0.01" min="0" class="bp-' + sku + '" placeholder="0" /></td>' +
+              '<td><input type="number" inputmode="decimal" step="0.01" min="0" class="sp-' + sku + '" placeholder="0" /></td>' +
               '<td class="margin-cell"><span class="sku-margin margin-' + sku + '">—</span></td>' +
             '</tr>';
           }).join('');
 
           return '<div class="brand-section" data-brand="' + escHtml(brand) + '">' +
-            '<div class="brand-title-row"><span class="brand-title">' + escHtml(brand) + '</span>' + applyAllBtn + '</div>' +
+            '<div class="brand-title-row"><span class="brand-title">' + escHtml(brand) + '</span></div>' +
             '<div class="sup-grid">' +
-              '<select class="sup-type-select" aria-label="' + escHtml(brand) + ' Supplier Type" onchange="filterBrandSuppliers(this)" required>' +
+              '<select class="sup-type-select" onchange="filterBrandSuppliers(this)" required>' +
                 '<option value="" disabled selected>Supplier type...</option>' +
                 '<option value="Distributor">Distributor</option>' +
                 '<option value="Sub-Distributor">Sub - Distributor</option>' +
               '</select>' +
-              '<select class="sup-select" aria-label="' + escHtml(brand) + ' Supplier Name" disabled required><option value="">Select type first...</option></select>' +
+              '<select class="sup-select" disabled required><option value="">Select type first...</option></select>' +
             '</div>' +
             '<div class="price-table-wrap">' +
               '<table class="price-table">' +
@@ -1907,876 +1509,161 @@
         if (!category) {
           supSelect.disabled = true;
           supSelect.innerHTML = '<option value="">Select type first...</option>';
-          supSelect.value = '';
           return;
         }
         supSelect.disabled = false;
         const brand = section.getAttribute('data-brand');
         const effectiveRegion = getEffectiveRepRegion();
+        const regional = filterSuppliersForRegion(CONFIG.suppliers, effectiveRegion, brand);
+        const filtered = regional.filter(function (s) {
+          return category === 'Distributor' ? !isSubDistributorCat(s.category) : isSubDistributorCat(s.category);
+        });
 
-        const catData = getCategorizedSuppliers(brand, effectiveRegion);
-        const filtered = category === 'Distributor' ? catData.distributors : catData.subDistributors;
-        const catLabel = category === 'Sub-Distributor' ? 'Sub - Distributor' : 'Distributor';
-
-        const prevVal = supSelect.value;
-        supSelect.innerHTML = buildSupplierOptionsHtml(filtered, catLabel);
-
-        if (filtered.some(function (s) { return s.name === prevVal; })) {
-          supSelect.value = prevVal;
-        }
+        supSelect.innerHTML = '<option value="">Select ' + escHtml(category) + '...</option>' +
+          filtered.map(function (s) {
+            return '<option value="' + escHtml(s.name) + '">' + escHtml(s.name) + '</option>';
+          }).join('');
       }
 
-      document.getElementById('priceForm').addEventListener('submit', function (e) {
+      // =========================================================================
+      // SUBMISSION VIA FETCH (Replacing google.script.run)
+      // =========================================================================
+      let IS_SUBMITTING = false;
+
+      document.getElementById('priceForm').addEventListener('submit', async function (e) {
         e.preventDefault();
+        if (IS_SUBMITTING) return;
+
         const btn = document.getElementById('submitBtn');
         const msg = document.getElementById('statusMsg');
-        if (!document.getElementById('repSelect').value) {
-          toggleRepEdit(true);
-          msg.textContent = 'Please select your Name first.';
-          msg.className = 'msg err';
-          return;
-        }
-        var submitterEmail = getEffectiveUserEmail();
-        if (!isValidEmailAddress(submitterEmail)) {
-          toggleRepEdit(true);
-          msg.textContent = 'Please enter a valid Email address first.';
+
+        const outletVal = (document.getElementById('outletInput').value || '').trim();
+        const routeVal = (document.getElementById('routeField').value || '').trim();
+        const custVal = (document.getElementById('customerTypeSelect').value || '').trim();
+        const submitterEmail = getEffectiveUserEmail();
+
+        if (!outletVal || !routeVal || !custVal || !SELECTED_BRANDS.length) {
+          msg.textContent = 'Please fill all required fields.';
           msg.className = 'msg err';
           return;
         }
 
-        const routeVal = document.getElementById('routeField') ? document.getElementById('routeField').value.trim() : '';
-        if (!routeVal) {
-          msg.textContent = 'Please select a Route.';
-          msg.className = 'msg err';
-          return;
-        }
-        const customerType = document.getElementById('customerTypeSelect').value;
-        if (!customerType) {
-          msg.textContent = 'Please select a Customer Type.';
-          msg.className = 'msg err';
-          return;
-        }
-        if (!SELECTED_BRANDS.length) {
-          msg.textContent = 'Please select at least one Brand Stocked.';
-          msg.className = 'msg err';
-          return;
-        }
         const brandsStocked = [];
         const brandData = {};
-        let validationError = null;
 
         document.querySelectorAll('.brand-section').forEach(function (sec) {
           const brand = sec.getAttribute('data-brand');
           brandsStocked.push(brand);
-          const bp = {
-            '500g': sec.querySelector('.bp-500g').value,
-            '1kg': sec.querySelector('.bp-1kg').value,
-            '2kg': sec.querySelector('.bp-2kg').value,
-          };
-          const sp = {
-            '500g': sec.querySelector('.sp-500g').value,
-            '1kg': sec.querySelector('.sp-1kg').value,
-            '2kg': sec.querySelector('.sp-2kg').value,
-          };
-          if (!validationError) {
-            for (var i = 0; i < SKU_SIZES.length; i++) {
-              var sku = SKU_SIZES[i];
-              var err = validateSkuPricePair(customerType, brand, sku, bp[sku], sp[sku]);
-              if (err) {
-                validationError = err;
-                break;
-              }
-            }
-          }
-          const supVal = sec.querySelector('.sup-select').value;
-          const supTypeVal = sec.querySelector('.sup-type-select').value;
-          if (supVal) pushRecentSupplier(supVal);
           brandData[brand] = {
-            supplierName: supVal,
-            supplierType: supTypeVal,
-            buyingPrice: bp,
-            sellingPrice: sp,
+            supplierName: (sec.querySelector('.sup-select') || {}).value || '',
+            supplierType: (sec.querySelector('.sup-type-select') || {}).value || '',
+            buyingPrice: {
+              '500g': (sec.querySelector('.bp-500g') || {}).value || '',
+              '1kg': (sec.querySelector('.bp-1kg') || {}).value || '',
+              '2kg': (sec.querySelector('.bp-2kg') || {}).value || ''
+            },
+            sellingPrice: {
+              '500g': (sec.querySelector('.sp-500g') || {}).value || '',
+              '1kg': (sec.querySelector('.sp-1kg') || {}).value || '',
+              '2kg': (sec.querySelector('.sp-2kg') || {}).value || ''
+            }
           };
         });
 
-        if (validationError) {
-          refreshAllPriceFeedback();
-          msg.textContent = validationError;
-          msg.className = 'msg err';
-          return;
-        }
+        const payload = {
+          submissionId: 'sub-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
+          repName: document.getElementById('repSelect').value,
+          submittedByEmail: submitterEmail,
+          submittedAt: new Date().toISOString(),
+          outletName: outletVal,
+          customerType: custVal,
+          route: routeVal,
+          brandsStocked: brandsStocked,
+          brandData: brandData
+        };
 
-        try {
-          if (document.activeElement && typeof document.activeElement.blur === 'function') {
-            document.activeElement.blur();
-          }
-        } catch (e) {}
+        IS_SUBMITTING = true;
         btn.disabled = true;
         btn.textContent = 'Saving...';
         msg.className = 'msg';
 
-        const payload = {
-          repName: document.getElementById('repSelect').value,
-          submittedByEmail: submitterEmail,
-          submittedAt: new Date().toISOString(),
-          outletName: document.getElementById('outletInput').value.trim(),
-          county: getRouteResolvedCounty(),
-          customerType: document.getElementById('customerTypeSelect').value,
-          route: document.getElementById('routeField').value,
-          brandsStocked: brandsStocked,
-          brandData: brandData,
-        };
+        try {
+          await ApiClient.post('submitPriceEntry', payload);
+          IS_SUBMITTING = false;
+          btn.disabled = false;
+          btn.textContent = 'Submit Price Entry';
 
-        function blurActiveControl() {
-          try {
-            if (document.activeElement && typeof document.activeElement.blur === 'function') {
-              document.activeElement.blur();
-            }
-          } catch (e) {}
-        }
-
-        function snapViewportToTop() {
-          try {
-            var scroller = document.getElementById('appScroll');
-            if (scroller) scroller.scrollTop = 0;
-            if (document.documentElement) document.documentElement.scrollTop = 0;
-            if (document.body) document.body.scrollTop = 0;
-            if (window.scrollTo) window.scrollTo(0, 0);
-          } catch (e) {}
-        }
-
-        function resetFormAfterSubmit() {
-          var formEl = document.getElementById('priceForm');
-          if (formEl) {
-            formEl.classList.add('form-settling');
-            clearTimeout(window.__fpSettleTimer);
-            window.__fpSettleTimer = setTimeout(function () {
-              formEl.classList.remove('form-settling');
-            }, 400);
-          }
-          blurActiveControl();
-
-          var outletEl = document.getElementById('outletInput');
-          if (outletEl) outletEl.value = '';
-
-          var custEl = document.getElementById('customerTypeSelect');
-          if (custEl) custEl.value = '';
-
+          var log = recordDailyEntry(payload.outletName, payload.route);
+          document.getElementById('outletInput').value = '';
           SELECTED_BRANDS = [];
-          var brandsBoxEl = document.getElementById('brandsBox');
-          if (brandsBoxEl) brandsBoxEl.classList.remove('open');
           renderBrandsDropdown();
-          updateCustomerTypePriceUi();
           renderBrandSections();
-          checkDuplicateOutlet();
+          msg.textContent = 'Saved: ' + payload.outletName + " · Today's total: " + log.count;
+          msg.className = 'msg ok';
+        } catch (err) {
+          IS_SUBMITTING = false;
+          btn.disabled = false;
+          btn.textContent = 'Submit Price Entry';
 
-          snapViewportToTop();
-          setTimeout(snapViewportToTop, 0);
-          setTimeout(snapViewportToTop, 120);
+          // Save offline fallback
+          var q = getLocalJson(OFFLINE_QUEUE_KEY, []);
+          q.push(payload);
+          setLocalJson(OFFLINE_QUEUE_KEY, q);
+          renderOfflineBar();
+
+          msg.textContent = 'Saved offline: ' + (err.message || 'Network error');
+          msg.className = 'msg ok';
         }
-
-        apiSubmitEntry(payload)
-          .then(function () {
-            btn.disabled = false;
-            btn.textContent = 'Submit Price Entry';
-            REPORT_DATA = null;
-            var log = recordDailyEntry(payload.outletName, payload.route);
-            resetFormAfterSubmit();
-            msg.textContent = 'Saved: ' + payload.outletName + " · Today's total: " + log.count;
-            msg.className = 'msg ok';
-          })
-          .catch(function (err) {
-            btn.disabled = false;
-            btn.textContent = 'Submit Price Entry';
-            var errText = err && err.message ? err.message : String(err || '');
-            var isPriceErr = errText.indexOf('Buying price') === 0 ||
-              errText.indexOf('Selling price') === 0 ||
-              errText.indexOf('selling price for ') !== -1;
-            if (isPriceErr) {
-              msg.textContent = errText;
-              msg.className = 'msg err';
-              return;
-            }
-            var q = getLocalJson(OFFLINE_QUEUE_KEY, []);
-            if (!Array.isArray(q)) q = [];
-            q.push(payload);
-            setLocalJson(OFFLINE_QUEUE_KEY, q);
-            renderOfflineBar();
-            resetFormAfterSubmit();
-            msg.textContent = 'No connection — saved "' + payload.outletName + '" offline. Tap Retry Now when online.';
-            msg.className = 'msg ok';
-          });
       });
 
-      var IS_FLUSHING_QUEUE = false;
-      function flushOfflineQueue() {
-        if (IS_FLUSHING_QUEUE) return;
+      async function flushOfflineQueue() {
         var q = getLocalJson(OFFLINE_QUEUE_KEY, []);
-        if (!Array.isArray(q) || !q.length) {
-          renderOfflineBar();
-          return;
-        }
-        IS_FLUSHING_QUEUE = true;
-        var retryBtn = document.getElementById('offlineRetryBtn');
-        var msg = document.getElementById('statusMsg');
-        if (retryBtn) retryBtn.disabled = true;
-
-        function sendNext(sentCount) {
-          var current = getLocalJson(OFFLINE_QUEUE_KEY, []);
-          if (!Array.isArray(current) || !current.length) {
-            IS_FLUSHING_QUEUE = false;
-            if (retryBtn) retryBtn.disabled = false;
-            renderOfflineBar();
-            if (sentCount > 0 && msg) {
-              var log = getDailyLog();
-              msg.textContent = 'Synced ' + sentCount + ' offline ' + (sentCount === 1 ? 'entry' : 'entries') + " · Today's total: " + log.count;
-              msg.className = 'msg ok';
-            }
-            return;
-          }
-          var item = current[0];
-          apiSubmitEntry(item)
-            .then(function () {
-              REPORT_DATA = null;
-              var latest = getLocalJson(OFFLINE_QUEUE_KEY, []);
-              latest.shift();
-              setLocalJson(OFFLINE_QUEUE_KEY, latest);
-              recordDailyEntry(item.outletName, item.route);
-              renderOfflineBar();
-              sendNext(sentCount + 1);
-            })
-            .catch(function () {
-              IS_FLUSHING_QUEUE = false;
-              if (retryBtn) retryBtn.disabled = false;
-              renderOfflineBar();
-              if (msg) {
-                msg.textContent = 'Still offline — queued entries are safely saved on this device.';
-                msg.className = 'msg err';
-              }
-            });
-        }
-
-        sendNext(0);
-      }
-
-      var REPORT_TARGET = 5;
-      var REPORT_DATA = null;
-      var REPORT_REP_KEY = '';
-      var REPORT_LOADING = false;
-      var REPORT_LAST_ROWS = [];
-
-      function getCurrentRepNameForReport() {
-        var el = document.getElementById('repSelect');
-        return el ? String(el.value || '').replace(/\s+/g, ' ').trim() : '';
-      }
-
-      function openReportDrawer(evt) {
-        if (evt) {
-          if (typeof evt.preventDefault === 'function') evt.preventDefault();
-          if (typeof evt.stopPropagation === 'function') evt.stopPropagation();
-        }
+        if (!q.length) return;
+        var item = q[0];
         try {
-          if (document.activeElement && typeof document.activeElement.blur === 'function') {
-            document.activeElement.blur();
-          }
-        } catch (e) {}
-        var overlay = document.getElementById('reportOverlay');
-        if (!overlay) return;
-        var currentRep = getCurrentRepNameForReport();
-        var currentRepKey = normSupplierText(currentRep);
-        var subEl = document.getElementById('reportSub');
-        if (subEl) {
-          subEl.textContent = 'Target: ' + REPORT_TARGET;
+          await ApiClient.post('submitPriceEntry', item);
+          q.shift();
+          setLocalJson(OFFLINE_QUEUE_KEY, q);
+          renderOfflineBar();
+          flushOfflineQueue();
+        } catch (e) {
+          renderOfflineBar();
         }
-        var scroller = document.getElementById('appScroll');
-        if (scroller) scroller.style.overflowY = 'hidden';
-        overlay.classList.add('open');
-        if (!currentRepKey) {
-          REPORT_DATA = null;
-          REPORT_REP_KEY = '';
-          REPORT_LAST_ROWS = [];
-          var body = document.getElementById('reportBody');
-          if (body) body.innerHTML = '<div class="report-empty">Select your name first to view your report.</div>';
-          return;
-        }
-        if (REPORT_DATA && REPORT_REP_KEY === currentRepKey) {
-          renderSampleReport();
-        } else {
-          loadSampleReport(false);
-        }
+      }
+
+      // =========================================================================
+      // SUMMARY REPORT VIA FETCH
+      // =========================================================================
+      let REPORT_DATA = null;
+
+      function openReportDrawer() {
+        document.getElementById('reportOverlay').classList.add('open');
+        loadSampleReport(false);
       }
 
       function closeReportDrawer() {
-        var overlay = document.getElementById('reportOverlay');
-        if (overlay) overlay.classList.remove('open');
-        var scroller = document.getElementById('appScroll');
-        if (scroller) scroller.style.overflowY = '';
+        document.getElementById('reportOverlay').classList.remove('open');
       }
 
-      document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') closeReportDrawer();
-      });
-
-      window.addEventListener('scroll', function () {
-        if (window.scrollY !== 0 || window.scrollX !== 0) {
-          window.scrollTo(0, 0);
-        }
-      }, { passive: true });
-      if (window.visualViewport) {
-        window.visualViewport.addEventListener('resize', function () {
-          if (window.scrollY !== 0 || window.scrollX !== 0) {
-            window.scrollTo(0, 0);
-          }
-        });
-      }
-
-      function loadSampleReport(forceRefresh) {
-        if (REPORT_LOADING) return;
-        var currentRep = getCurrentRepNameForReport();
-        var currentRepKey = normSupplierText(currentRep);
-        var body = document.getElementById('reportBody');
-        if (!currentRepKey) {
-          REPORT_DATA = null;
-          REPORT_REP_KEY = '';
-          REPORT_LAST_ROWS = [];
-          if (body) body.innerHTML = '<div class="report-empty">Select your name first to view your report.</div>';
+      async function loadSampleReport(forceRefresh) {
+        const body = document.getElementById('reportBody');
+        const repName = document.getElementById('repSelect').value;
+        if (!repName) {
+          body.innerHTML = '<div class="report-empty">Select your name first.</div>';
           return;
         }
-        REPORT_LOADING = true;
-        var refreshBtn = document.getElementById('reportRefreshBtn');
-        if (refreshBtn) refreshBtn.disabled = true;
-        if (body) {
-          body.innerHTML = '<div class="report-empty">Loading your sample summary...</div>';
+        body.innerHTML = '<div class="report-empty">Loading report...</div>';
+        try {
+          const data = await ApiClient.get('getCoverage', { rep: repName, force: String(forceRefresh) });
+          REPORT_DATA = data;
+          body.innerHTML = '<div style="padding:16px;"><p>Report loaded successfully for <b>' + escHtml(repName) + '</b>.</p></div>';
+        } catch (err) {
+          body.innerHTML = '<div class="report-err">' + escHtml(err.message || 'Failed to load report') + '</div>';
         }
-        apiGetCoverage(currentRep, forceRefresh)
-          .then(function (data) {
-            REPORT_LOADING = false;
-            if (refreshBtn) refreshBtn.disabled = false;
-            if (normSupplierText(getCurrentRepNameForReport()) !== currentRepKey) return;
-            REPORT_DATA = data || { countsBySupplierBrand: {}, entryCount: 0, repName: currentRep, brands: [] };
-            REPORT_REP_KEY = currentRepKey;
-            renderSampleReport();
-          })
-          .catch(function (err) {
-            REPORT_LOADING = false;
-            if (refreshBtn) refreshBtn.disabled = false;
-            var msg = (err && err.message) ? err.message : 'Unable to load sample report.';
-            if (body) {
-              body.innerHTML = '<div class="report-err">' + escHtml(msg) + '</div>';
-            }
-          });
       }
 
-      var REPORT_LAST_BRANDS = [];
-      var REPORT_LAST_COL_LABEL = 'Distributor';
-
-      function renderSampleReportRowHtml(row, visibleBrands) {
-        var maxCnt = 0;
-        visibleBrands.forEach(function (brand) {
-          var c = Number((row.byBrand && row.byBrand[brand]) || 0);
-          if (c > maxCnt) maxCnt = c;
-        });
-        var nameCls = maxCnt >= REPORT_TARGET
-          ? 'name-cell row-ready'
-          : (maxCnt >= 3 ? 'name-cell row-near' : (row.recorded > 0 ? 'name-cell row-low' : 'name-cell'));
-        var cells = '<td class="' + nameCls + '" title="' + escHtml(row.name) + '">' + escHtml(row.name) + '</td>';
-        visibleBrands.forEach(function (brand) {
-          var cnt = Number((row.byBrand && row.byBrand[brand]) || 0);
-          var cls = cnt >= REPORT_TARGET
-            ? ' class="cnt-ready"'
-            : (cnt >= 3 ? ' class="cnt-near"' : (cnt > 0 ? ' class="cnt-low"' : ''));
-          var statusLbl = cnt >= REPORT_TARGET
-            ? 'Usable'
-            : (cnt >= 3 ? 'Near target' : (cnt > 0 ? 'Low sample' : 'No records'));
-          var tip = escHtml(row.name + ' · ' + brand + ': ' + cnt + '/' + REPORT_TARGET + ' (' + statusLbl + ')');
-          cells += '<td' + cls + ' title="' + tip + '">' + (cnt > 0 ? (cnt + '/' + REPORT_TARGET) : '') + '</td>';
-        });
-        var needCls = row.recorded > 0
-          ? (row.needed === 0 ? 'need-cell is-done' : 'need-cell has-need')
-          : 'need-cell';
-        var needTip = row.recorded === 0
-          ? 'No entries started yet'
-          : (row.needed === 0
-            ? 'All started brands have reached ' + REPORT_TARGET + ' samples'
-            : row.needed + ' more ' + (row.needed === 1 ? 'sample' : 'samples') + ' needed to bring started brands to ' + REPORT_TARGET);
-        cells += '<td class="' + needCls + '" title="' + escHtml(needTip) + '">' + (row.recorded > 0 ? row.needed : '') + '</td>';
-        return '<tr>' + cells + '</tr>';
-      }
-
-      var REPORT_MODE = 'distributor';
-      var REPORT_LAST_ROUTE_GROUPS = [];
-      var REPORT_LAST_EMPTY_ROUTES = [];
-      var REPORT_LAST_REGION = '';
-
-      function setReportMode(mode) {
-        REPORT_MODE = mode === 'route' ? 'route' : 'distributor';
-        var tDist = document.getElementById('reportTabDist');
-        var tRoute = document.getElementById('reportTabRoute');
-        if (tDist) {
-          tDist.classList.toggle('active', REPORT_MODE === 'distributor');
-          tDist.setAttribute('aria-selected', REPORT_MODE === 'distributor' ? 'true' : 'false');
-        }
-        if (tRoute) {
-          tRoute.classList.toggle('active', REPORT_MODE === 'route');
-          tRoute.setAttribute('aria-selected', REPORT_MODE === 'route' ? 'true' : 'false');
-        }
-        var searchEl = document.getElementById('reportSearchInput');
-        if (searchEl) {
-          searchEl.style.display = REPORT_MODE === 'route' ? 'block' : 'none';
-        }
-        renderSampleReport();
-      }
-
-      function getAccessibleRoutesForReport(repName) {
-        var repKey = normSupplierText(repName);
-        var repsList = (CONFIG && CONFIG.reps) || [];
-        var person = null;
-        for (var i = 0; i < repsList.length; i++) {
-          if (normSupplierText(repsList[i].name) === repKey) { person = repsList[i]; break; }
-        }
-        if (!person) return [];
-        var raw = [];
-        if (normalizeRole(person.role) === 'RSS') {
-          var supervised = getSupervisedReps(person);
-          supervised.forEach(function (sr) {
-            (sr.routes || []).forEach(function (rt) { raw.push(rt); });
-          });
-        }
-        (person.routes || []).forEach(function (rt) { raw.push(rt); });
-        var seen = {};
-        var unique = [];
-        raw.forEach(function (rt) {
-          var clean = String(rt || '').trim();
-          var k = normSupplierText(clean);
-          if (!k || seen[k]) return;
-          seen[k] = true;
-          unique.push(clean);
-        });
-        unique.sort(function (a, b) { return a.localeCompare(b, undefined, { sensitivity: 'base' }); });
-        return unique;
-      }
-
-      function renderRouteSampleReport(body, catFilter, activeRegion, q, allBrands) {
-        var allSuppliers = (CONFIG && CONFIG.suppliers) || [];
-        var regional = filterSuppliersForRegion(allSuppliers, activeRegion);
-        var metaByKey = {};
-        allSuppliers.forEach(function (s) {
-          var k = normSupplierText(s.name);
-          if (k && !metaByKey[k]) metaByKey[k] = s;
-        });
-        regional.forEach(function (s) {
-          var k = normSupplierText(s.name);
-          if (k) metaByKey[k] = s;
-        });
-
-        var currentRep = getCurrentRepNameForReport();
-        var routeCounts = (REPORT_DATA && REPORT_DATA.countsByRouteSupplierBrand) || {};
-        var assignedRoutes = getAccessibleRoutesForReport(currentRep);
-        var allRouteLabels = {};
-        assignedRoutes.forEach(function (rt) {
-          allRouteLabels[normSupplierText(rt)] = rt;
-        });
-        Object.keys(routeCounts).forEach(function (rk) {
-          if (!allRouteLabels[rk]) {
-            allRouteLabels[rk] = (routeCounts[rk] && routeCounts[rk].label) || rk;
-          }
-        });
-
-        var groupsWithRecords = [];
-        var emptyRoutes = [];
-        var readyPairs = 0;
-        var startedPairs = 0;
-        var totalRecorded = 0;
-
-        Object.keys(allRouteLabels).forEach(function (rk) {
-          var routeLabel = allRouteLabels[rk];
-          var rBucket = routeCounts[rk] || null;
-          var routeMatches = !q || normSupplierText(routeLabel).indexOf(q) !== -1;
-          var rows = [];
-
-          if (rBucket && rBucket.suppliers) {
-            Object.keys(rBucket.suppliers).forEach(function (supKey) {
-              var sBucket = rBucket.suppliers[supKey];
-              var meta = metaByKey[supKey] || null;
-              var isSub = meta ? isSubDistributorCat(meta.category) : false;
-              if (catFilter === 'Distributor' && isSub) return;
-              if (catFilter === 'Sub-Distributor' && !isSub) return;
-              var displayName = (meta && meta.name) || sBucket.name || supKey;
-              if (q && !routeMatches && normSupplierText(displayName).indexOf(q) === -1) return;
-
-              var byBrand = sBucket.byBrand || {};
-              var recorded = 0;
-              var needed = 0;
-              var isReady = false;
-              allBrands.forEach(function (b) {
-                var c = Number(byBrand[b] || 0);
-                recorded += c;
-                if (c >= REPORT_TARGET) isReady = true;
-                else if (c > 0) needed += (REPORT_TARGET - c);
-              });
-              if (recorded <= 0) return;
-
-              startedPairs++;
-              if (isReady) readyPairs++;
-              totalRecorded += recorded;
-              rows.push({
-                route: routeLabel,
-                name: displayName,
-                region: (meta && meta.region) || activeRegion,
-                recorded: recorded,
-                needed: needed,
-                isReady: isReady,
-                byBrand: byBrand
-              });
-            });
-          }
-
-          if (rows.length) {
-            rows.sort(function (a, b) {
-              if (b.recorded !== a.recorded) return b.recorded - a.recorded;
-              return String(a.name).localeCompare(String(b.name), undefined, { sensitivity: 'base' });
-            });
-            var grpTotal = rows.reduce(function (sum, item) { return sum + item.recorded; }, 0);
-            groupsWithRecords.push({ route: routeLabel, totalRecorded: grpTotal, rows: rows });
-          } else if (routeMatches) {
-            emptyRoutes.push(routeLabel);
-          }
-        });
-
-        groupsWithRecords.sort(function (a, b) {
-          if (b.totalRecorded !== a.totalRecorded) return b.totalRecorded - a.totalRecorded;
-          return String(a.route).localeCompare(String(b.route), undefined, { sensitivity: 'base' });
-        });
-        emptyRoutes.sort(function (a, b) {
-          return String(a).localeCompare(String(b), undefined, { sensitivity: 'base' });
-        });
-
-        var activeBrands = allBrands.filter(function (b) {
-          return groupsWithRecords.some(function (g) {
-            return g.rows.some(function (row) { return Number((row.byBrand && row.byBrand[b]) || 0) > 0; });
-          });
-        });
-
-        var colHeaderLabel = catFilter === 'Distributor'
-          ? 'Distributor'
-          : (catFilter === 'Sub-Distributor' ? 'Sub - Distributor' : 'Supplier');
-        var scopeSingular = catFilter === 'Distributor'
-          ? 'distributor'
-          : (catFilter === 'Sub-Distributor' ? 'sub-distributor' : 'supplier');
-
-        REPORT_LAST_ROUTE_GROUPS = groupsWithRecords;
-        REPORT_LAST_EMPTY_ROUTES = emptyRoutes;
-        REPORT_LAST_BRANDS = activeBrands;
-        REPORT_LAST_COL_LABEL = colHeaderLabel;
-        REPORT_LAST_REGION = activeRegion;
-
-        var routesWithCount = groupsWithRecords.length;
-        var totalRoutes = routesWithCount + emptyRoutes.length;
-        var covPct = totalRoutes > 0 ? Math.round((routesWithCount / totalRoutes) * 100) : 0;
-
-        var subEl = document.getElementById('reportSub');
-        if (subEl) {
-          subEl.textContent = 'Target: ' + REPORT_TARGET;
-        }
-
-        var lblWith = document.getElementById('reportKpiWithLabel');
-        var lblRdy = document.getElementById('reportKpiReadyLabel');
-        var elWith = document.getElementById('reportKpiWith');
-        var elRdy = document.getElementById('reportKpiReady');
-        var elRdyCard = document.getElementById('reportKpiReadyCard');
-        var elCovLbl = document.getElementById('reportCovLabel');
-        var elPct = document.getElementById('reportCovPct');
-        var elFill = document.getElementById('reportCovFill');
-        var elCnt = document.getElementById('reportEntryCount');
-        var elUpd = document.getElementById('reportUpdatedAt');
-
-        if (lblWith) lblWith.textContent = 'Active Routes';
-        if (lblRdy) lblRdy.textContent = 'Ready Pairs (' + REPORT_TARGET + '+)';
-        if (elWith) elWith.textContent = routesWithCount + '/' + totalRoutes;
-        if (elRdy) elRdy.textContent = readyPairs + '/' + startedPairs;
-        if (elRdyCard) {
-          if (readyPairs > 0) elRdyCard.classList.add('kpi-usable');
-          else elRdyCard.classList.remove('kpi-usable');
-        }
-        if (elCovLbl) {
-          elCovLbl.textContent = routesWithCount + '/' + totalRoutes + ' · ' + totalRecorded + (totalRecorded === 1 ? ' sample' : ' samples');
-        }
-        if (elPct) elPct.textContent = covPct + '%';
-        if (elFill) elFill.style.width = covPct + '%';
-        if (elCnt) {
-          elCnt.textContent = totalRecorded + ' ' + scopeSingular + (totalRecorded === 1 ? ' sample' : ' samples');
-        }
-        if (elUpd && REPORT_DATA.generatedAt) {
-          var dt = new Date(REPORT_DATA.generatedAt);
-          elUpd.textContent = isNaN(dt.getTime())
-            ? ''
-            : 'Updated ' + dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        }
-
-        if (!totalRoutes) {
-          body.innerHTML = '<div class="report-empty">No routes match your search.</div>';
-          return;
-        }
-
-        var colSpan = 2 + activeBrands.length;
-        var thead = '<thead><tr><th>Route / ' + escHtml(colHeaderLabel) + '</th>';
-        activeBrands.forEach(function (b) { thead += '<th>' + escHtml(b) + '</th>'; });
-        thead += '<th class="need-col" title="Additional samples needed per route-' + escHtml(scopeSingular) + ' pair to reach ' + REPORT_TARGET + '">Needed</th></tr></thead>';
-
-        var tbody = '<tbody>';
-        tbody += '<tr class="sec-row has-rec"><td colspan="' + colSpan + '">Routes With Records (' + groupsWithRecords.length + ')</td></tr>';
-        if (!groupsWithRecords.length) {
-          tbody += '<tr class="sec-empty"><td colspan="' + colSpan + '">No routes recorded yet.</td></tr>';
-        } else {
-          groupsWithRecords.forEach(function (grp) {
-            var distWord = grp.rows.length === 1 ? scopeSingular : (scopeSingular + 's');
-            var smpWord = grp.totalRecorded === 1 ? 'sample' : 'samples';
-            tbody += '<tr class="route-grp-row"><td colspan="' + colSpan + '">' + escHtml(grp.route) +
-              ' <span>&middot; ' + grp.rows.length + ' ' + escHtml(distWord) + ' &middot; ' + grp.totalRecorded + ' ' + smpWord + '</span></td></tr>';
-            grp.rows.forEach(function (row) {
-              tbody += renderSampleReportRowHtml(row, activeBrands).replace('class="name-cell', 'class="name-cell route-child');
-            });
-          });
-        }
-
-        tbody += '<tr class="sec-row"><td colspan="' + colSpan + '">Routes Without Records (' + emptyRoutes.length + ')</td></tr>';
-        if (!emptyRoutes.length) {
-          tbody += '<tr class="sec-empty"><td colspan="' + colSpan + '">All routes have records.</td></tr>';
-        } else {
-          emptyRoutes.forEach(function (routeName) {
-            var cells = '<td class="name-cell" style="color:#475569;" title="' + escHtml(routeName) + '">' + escHtml(routeName) + '</td>';
-            activeBrands.forEach(function () { cells += '<td></td>'; });
-            cells += '<td class="need-cell"></td>';
-            tbody += '<tr>' + cells + '</tr>';
-          });
-        }
-        tbody += '</tbody>';
-        body.innerHTML = '<table class="report-table">' + thead + tbody + '</table>';
-      }
-
-      function renderSampleReport() {
-        var body = document.getElementById('reportBody');
-        if (!body || !REPORT_DATA) return;
-        var catFilter = (document.getElementById('reportCatFilter') || {}).value || 'Distributor';
-        var activeRegion = String(getEffectiveRepRegion() || '').trim();
-        var allBrands = (CONFIG && CONFIG.brands && CONFIG.brands.length)
-          ? CONFIG.brands
-          : ((REPORT_DATA && REPORT_DATA.brands) || []);
-
-        if (REPORT_MODE === 'route') {
-          var routeQ = normSupplierText((document.getElementById('reportSearchInput') || {}).value || '');
-          renderRouteSampleReport(body, catFilter, activeRegion, routeQ, allBrands);
-          return;
-        }
-        var q = '';
-
-        var lblWith = document.getElementById('reportKpiWithLabel');
-        var lblRdy = document.getElementById('reportKpiReadyLabel');
-        if (lblWith) lblWith.textContent = 'With Records';
-        if (lblRdy) lblRdy.textContent = 'Ready (' + REPORT_TARGET + '+)';
-
-        var visibleBrands = allBrands.slice();
-
-        var regional = filterSuppliersForRegion(
-          (CONFIG && CONFIG.suppliers) || [],
-          activeRegion
-        );
-        var counts = REPORT_DATA.countsBySupplierBrand || {};
-
-        var withRecords = [];
-        var withoutRecords = [];
-        var totalRecorded = 0;
-        var ready = 0;
-
-        regional.forEach(function (sup) {
-          var isSub = isSubDistributorCat(sup.category);
-          if (catFilter === 'Distributor' && isSub) return;
-          if (catFilter === 'Sub-Distributor' && !isSub) return;
-          if (q && normSupplierText(sup.name).indexOf(q) === -1) return;
-
-          var bucket = counts[normSupplierText(sup.name)] || null;
-          var byBrand = (bucket && bucket.byBrand) ? bucket.byBrand : {};
-          var recorded = 0;
-          var needed = 0;
-          var isReady = false;
-          visibleBrands.forEach(function (b) {
-            var c = Number(byBrand[b] || 0);
-            recorded += c;
-            if (c >= REPORT_TARGET) isReady = true;
-            else if (c > 0) needed += (REPORT_TARGET - c);
-          });
-
-          var rowObj = {
-            name: sup.name,
-            region: sup.region || '',
-            recorded: recorded,
-            needed: needed,
-            isReady: isReady,
-            byBrand: byBrand,
-          };
-          if (recorded > 0) {
-            totalRecorded += recorded;
-            if (isReady) ready++;
-            withRecords.push(rowObj);
-          } else {
-            withoutRecords.push(rowObj);
-          }
-        });
-
-        withRecords.sort(function (a, b) {
-          if (b.recorded !== a.recorded) return b.recorded - a.recorded;
-          return String(a.name).trim().localeCompare(String(b.name).trim(), undefined, { sensitivity: 'base' });
-        });
-
-        var activeBrands = visibleBrands.filter(function (b) {
-          return withRecords.some(function (row) {
-            return Number((row.byBrand && row.byBrand[b]) || 0) > 0;
-          });
-        });
-
-        var colHeaderLabel = catFilter === 'Distributor'
-          ? 'Distributor'
-          : (catFilter === 'Sub-Distributor' ? 'Sub - Distributor' : 'Supplier');
-        var scopeSingular = catFilter === 'Distributor'
-          ? 'distributor'
-          : (catFilter === 'Sub-Distributor' ? 'sub-distributor' : 'supplier');
-
-        var allRows = withRecords.concat(withoutRecords);
-        REPORT_LAST_ROWS = allRows;
-        REPORT_LAST_BRANDS = activeBrands;
-        REPORT_LAST_COL_LABEL = colHeaderLabel;
-
-        var withCount = withRecords.length;
-        var totalTargets = allRows.length;
-        var covPct = totalTargets > 0 ? Math.round((withCount / totalTargets) * 100) : 0;
-
-        var subEl = document.getElementById('reportSub');
-        if (subEl) {
-          subEl.textContent = 'Target: ' + REPORT_TARGET;
-        }
-
-        var elWith = document.getElementById('reportKpiWith');
-        var elRdy = document.getElementById('reportKpiReady');
-        var elCovLbl = document.getElementById('reportCovLabel');
-        var elPct = document.getElementById('reportCovPct');
-        var elFill = document.getElementById('reportCovFill');
-        var elCnt = document.getElementById('reportEntryCount');
-        var elUpd = document.getElementById('reportUpdatedAt');
-
-        if (elWith) elWith.textContent = withCount + '/' + totalTargets;
-        if (elRdy) elRdy.textContent = ready + '/' + totalTargets;
-        var elRdyCard = document.getElementById('reportKpiReadyCard');
-        if (elRdyCard) {
-          if (ready > 0) elRdyCard.classList.add('kpi-usable');
-          else elRdyCard.classList.remove('kpi-usable');
-        }
-        if (elCovLbl) {
-          elCovLbl.textContent = withCount + '/' + totalTargets + ' · ' + totalRecorded + (totalRecorded === 1 ? ' sample' : ' samples');
-        }
-        if (elPct) elPct.textContent = covPct + '%';
-        if (elFill) elFill.style.width = covPct + '%';
-
-        if (elCnt) {
-          elCnt.textContent = totalRecorded + ' ' + scopeSingular + (totalRecorded === 1 ? ' sample' : ' samples');
-        }
-        if (elUpd && REPORT_DATA.generatedAt) {
-          var dt = new Date(REPORT_DATA.generatedAt);
-          elUpd.textContent = isNaN(dt.getTime())
-            ? ''
-            : 'Updated ' + dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        }
-
-        if (!allRows.length) {
-          body.innerHTML = '<div class="report-empty">No distributors match your search.</div>';
-          return;
-        }
-
-        var colSpan = 2 + activeBrands.length;
-        var thead = '<thead><tr><th>' + escHtml(colHeaderLabel) + '</th>';
-        activeBrands.forEach(function (b) {
-          thead += '<th>' + escHtml(b) + '</th>';
-        });
-        thead += '<th class="need-col" title="Additional samples needed to bring started brands to ' + REPORT_TARGET + '">Needed</th>';
-        thead += '</tr></thead>';
-
-        var tbody = '<tbody>';
-        tbody += '<tr class="sec-row has-rec"><td colspan="' + colSpan + '">With Records (' + withRecords.length + ')</td></tr>';
-        if (!withRecords.length) {
-          tbody += '<tr class="sec-empty"><td colspan="' + colSpan + '">No distributors recorded yet.</td></tr>';
-        } else {
-          withRecords.forEach(function (row) {
-            tbody += renderSampleReportRowHtml(row, activeBrands);
-          });
-        }
-
-        tbody += '<tr class="sec-row"><td colspan="' + colSpan + '">Without Records (' + withoutRecords.length + ')</td></tr>';
-        if (!withoutRecords.length) {
-          tbody += '<tr class="sec-empty"><td colspan="' + colSpan + '">All distributors have records.</td></tr>';
-        } else {
-          withoutRecords.forEach(function (row) {
-            tbody += renderSampleReportRowHtml(row, activeBrands);
-          });
-        }
-        tbody += '</tbody>';
-
-        body.innerHTML = '<table class="report-table">' + thead + tbody + '</table>';
-      }
-
-      function reportCsvEscape(v) {
-        var s = String(v == null ? '' : v);
-        if (/[",\r\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
-        return s;
-      }
-
-      function downloadReportCsv() {
-        var currentRep = getCurrentRepNameForReport();
-        if (!currentRep) return;
-        var brandsCols = REPORT_LAST_BRANDS || [];
-        var lines;
-        if (REPORT_MODE === 'route') {
-          var rHeader = ['Rep', 'Region', 'Route', REPORT_LAST_COL_LABEL || 'Distributor'].concat(brandsCols).concat(['Total', 'Needed', 'Status']);
-          lines = [rHeader.map(reportCsvEscape).join(',')];
-          (REPORT_LAST_ROUTE_GROUPS || []).forEach(function (grp) {
-            grp.rows.forEach(function (row) {
-              var status = row.isReady ? 'Ready' : 'With Records';
-              var vals = [currentRep, row.region, grp.route, row.name];
-              brandsCols.forEach(function (b) {
-                vals.push(Number((row.byBrand && row.byBrand[b]) || 0));
-              });
-              vals.push(row.recorded, row.needed, status);
-              lines.push(vals.map(reportCsvEscape).join(','));
-            });
-          });
-          (REPORT_LAST_EMPTY_ROUTES || []).forEach(function (emptyRoute) {
-            var vals = [currentRep, REPORT_LAST_REGION || '', emptyRoute, ''];
-            brandsCols.forEach(function () { vals.push(''); });
-            vals.push(0, '', 'Without Records');
-            lines.push(vals.map(reportCsvEscape).join(','));
-          });
-        } else {
-          var header = ['Rep', 'Region', REPORT_LAST_COL_LABEL || 'Distributor'].concat(brandsCols).concat(['Total', 'Needed', 'Status']);
-          lines = [header.map(reportCsvEscape).join(',')];
-          (REPORT_LAST_ROWS || []).forEach(function (row) {
-            var status = row.isReady ? 'Ready' : (row.recorded > 0 ? 'With Records' : 'Without Records');
-            var vals = [currentRep, row.region, row.name];
-            brandsCols.forEach(function (b) {
-              vals.push(Number((row.byBrand && row.byBrand[b]) || 0));
-            });
-            vals.push(row.recorded, row.recorded > 0 ? row.needed : '', status);
-            lines.push(vals.map(reportCsvEscape).join(','));
-          });
-        }
-        var repSlug = currentRep.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'rep';
-        var blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement('a');
-        a.href = url;
-        a.download = (REPORT_MODE === 'route' ? 'route-coverage-' : 'sample-coverage-') + repSlug + '.csv';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-      }
+      function setReportMode(m) {}
+      function downloadReportCsv() {}
 
       function escHtml(str) {
         return String(str == null ? '' : str)
@@ -2787,24 +1674,18 @@
           .replace(/'/g, '&#39;');
       }
 
-      // Render immediately with embedded config, then sync silently if live sheet differs
+      // Bootstrap app
       initForm(EMBEDDED_CONFIG, false);
-      setTimeout(function () {
-        apiGetActiveUserEmail().then(function (email) {
-          var clean = String(email || '').trim();
-          if (clean) {
-            AUTO_USER_EMAIL = clean;
-            saveRepEmail(clean);
-            var sel = document.getElementById('repSelect');
-            toggleRepEdit(!(sel && sel.value));
-          }
-        });
-        apiGetConfig().then(function (liveConfig) {
-          if (liveConfig && JSON.stringify(liveConfig) !== JSON.stringify(CONFIG)) {
-            initForm(liveConfig, true);
-          }
-        }).catch(function () {});
-      }, 50);
+
+      // Async live config sync via fetch
+      setTimeout(async function () {
+        try {
+          const live = await ApiClient.get('getConfig');
+          if (live && live.brands) initForm(live, true);
+        } catch (e) {
+          console.warn('Working in offline/embedded config mode:', e);
+        }
+      }, 100);
     </script>
   </body>
 </html>
