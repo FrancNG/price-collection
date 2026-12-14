@@ -367,9 +367,7 @@
         line-height: 1.2;
         letter-spacing: -0.01em;
       }
-      .rep-chip-btn {
-        font-size: 12px;
-      }
+      .rep-chip-btn { font-size: 12px; }
       .msg { margin-top: 10px; padding: 10px; border-radius: 6px; font-weight: 500; display: none; }
       .msg.ok { display: block; background: #dcfce7; color: #166534; }
       .msg.err { display: block; background: #fee2e2; color: #991b1b; }
@@ -451,14 +449,6 @@
         line-height: 1;
         color: #ffffff;
       }
-      .report-controls {
-        padding: 7px 13px;
-        background: #f8fafc;
-        border-bottom: 1px solid #e2e8f0;
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-      }
       .report-tabs {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
@@ -526,9 +516,7 @@
         white-space: nowrap;
         flex-shrink: 0;
       }
-      .rp-filter-lbl.w-fixed {
-        width: 72px;
-      }
+      .rp-filter-lbl.w-fixed { width: 72px; }
       .rp-filter-sel {
         flex: 1;
         min-width: 0;
@@ -766,6 +754,7 @@
       .report-cf-swatch.low { background: #ffe4e6; border: 1px solid #fda4af; }
       .report-cf-swatch.near { background: #fef3c7; border: 1px solid #fcd34d; }
       .report-cf-swatch.met { background: #d1fae5; border: 1px solid #6ee7b7; }
+      .report-body { flex: 1; overflow: auto; padding: 0; }
       .report-empty { padding: 32px 12px; text-align: center; font-size: 12px; color: #64748b; }
       .report-err { padding: 20px 12px; text-align: center; font-size: 12px; color: #991b1b; }
       .report-foot {
@@ -892,36 +881,67 @@
       // =========================================================================
       // ⚠️ REPLACE THIS WITH YOUR DEPLOYED APPS SCRIPT WEB APP URL:
       // =========================================================================
-      const APPS_SCRIPT_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwoliqKVj_VbUFlzjDW2rO7aneMdpbkcDWmPKm9WKrFKCZL6MdrVqoJijM89boZAoi0JQ/exec";
+      const APPS_SCRIPT_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbykrRyPpWt9JhbUubDBY2IcbMubxmbpzcdASx3qy3lrk7iz8111TvjmiwoN3Dz95R2Whg/exec";
 
-      // Universal API client using fetch to communicate with Google Apps Script from GitHub Pages
-      const ApiClient = {
-        async post(action, payload) {
-          if (!APPS_SCRIPT_WEB_APP_URL || APPS_SCRIPT_WEB_APP_URL.indexOf('AKfycb') === -1) {
-            throw new Error('Please set APPS_SCRIPT_WEB_APP_URL in your HTML.');
+      // Universal Bridge that transparently replaces google.script.run for GitHub Pages
+      const google = {
+        script: {
+          run: {
+            _successHandler: null,
+            _failureHandler: null,
+            withSuccessHandler: function (fn) {
+              const clone = Object.create(this);
+              clone._successHandler = fn;
+              return clone;
+            },
+            withFailureHandler: function (fn) {
+              const clone = Object.create(this);
+              clone._failureHandler = fn;
+              return clone;
+            },
+            _dispatch: async function (method, action, payload, params) {
+              const success = this._successHandler || function () {};
+              const failure = this._failureHandler || function (err) { console.error(err); };
+              if (!APPS_SCRIPT_WEB_APP_URL || APPS_SCRIPT_WEB_APP_URL.indexOf('http') !== 0 || APPS_SCRIPT_WEB_APP_URL.indexOf('YOUR_APPS') !== -1) {
+                failure(new Error('Please set APPS_SCRIPT_WEB_APP_URL in your HTML.'));
+                return;
+              }
+              try {
+                let url = APPS_SCRIPT_WEB_APP_URL;
+                const opts = { method: method, redirect: 'follow' };
+                if (method === 'GET') {
+                  const qs = new URLSearchParams(Object.assign({ action: action }, params || {})).toString();
+                  url += (url.indexOf('?') === -1 ? '?' : '&') + qs;
+                } else {
+                  opts.headers = { 'Content-Type': 'text/plain;charset=utf-8' };
+                  opts.body = JSON.stringify({ action: action, data: payload });
+                }
+                const res = await fetch(url, opts);
+                const data = await res.json();
+                if (data && data.error) {
+                  failure(new Error(data.error));
+                } else {
+                  success(data);
+                }
+              } catch (err) {
+                failure(err);
+              }
+            },
+            submitPriceEntry: function (payload) {
+              this._dispatch('POST', 'submitPriceEntry', payload);
+            },
+            getFormConfig: function () {
+              this._dispatch('GET', 'getConfig');
+            },
+            getSampleCoverageSummary: function (rep, force) {
+              this._dispatch('GET', 'getCoverage', null, { rep: rep, force: String(Boolean(force)) });
+            },
+            getActiveUserEmail: function () {
+              // Browser environments do not have a Session user email
+              const success = this._successHandler;
+              if (typeof success === 'function') success('');
+            }
           }
-          const resp = await fetch(APPS_SCRIPT_WEB_APP_URL, {
-            method: 'POST',
-            redirect: 'follow',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ action: action, data: payload })
-          });
-          const data = await resp.json();
-          if (data && data.error) throw new Error(data.error);
-          return data;
-        },
-        async get(action, params) {
-          if (!APPS_SCRIPT_WEB_APP_URL || APPS_SCRIPT_WEB_APP_URL.indexOf('AKfycb') === -1) {
-            throw new Error('Please set APPS_SCRIPT_WEB_APP_URL in your HTML.');
-          }
-          const qs = new URLSearchParams(Object.assign({ action: action }, params || {})).toString();
-          const resp = await fetch(APPS_SCRIPT_WEB_APP_URL + '?' + qs, {
-            method: 'GET',
-            redirect: 'follow'
-          });
-          const data = await resp.json();
-          if (data && data.error) throw new Error(data.error);
-          return data;
         }
       };
 
@@ -981,8 +1001,12 @@
           if (!regionsMatchForSuppliers(rr, s.region)) return false;
           if (isSubDistributorCat(s.category)) {
             var counties = getSupplierCountiesNorm(s);
-            if (rr === 'south rift 1' && counties.some(function (c) { return sr1Excluded[c]; })) return false;
-            if (rr === 'south rift 2' && counties.some(function (c) { return sr2Excluded[c]; })) return false;
+            if (rr === 'south rift 1' && counties.some(function (c) { return sr1Excluded[c]; })) {
+              return false;
+            }
+            if (rr === 'south rift 2' && counties.some(function (c) { return sr2Excluded[c]; })) {
+              return false;
+            }
           }
           return true;
         });
@@ -1053,6 +1077,7 @@
       var SAVED_EMAIL_KEY = 'fieldprice_saved_email_v1';
       var AUTO_USER_EMAIL = '';
       var SAVED_ROUTE_KEY = 'fieldprice_saved_route_v1';
+      var RECENT_SUP_KEY = 'fieldprice_recent_suppliers_v1';
       var DAILY_LOG_KEY = 'fieldprice_daily_log_v1';
       var OFFLINE_QUEUE_KEY = 'fieldprice_offline_queue_v1';
 
@@ -1062,7 +1087,9 @@
           localStorage.setItem(k, '1');
           localStorage.removeItem(k);
           return true;
-        } catch (e) { return false; }
+        } catch (e) {
+          return false;
+        }
       }
 
       function getLocalJson(key, fallback) {
@@ -1076,11 +1103,31 @@
         try {
           localStorage.setItem(key, JSON.stringify(val));
           return true;
-        } catch (e) { return false; }
+        } catch (e) {
+          try {
+            if (key !== DAILY_LOG_KEY) {
+              var logRaw = localStorage.getItem(DAILY_LOG_KEY);
+              if (logRaw) {
+                var parsedLog = JSON.parse(logRaw);
+                if (parsedLog && Array.isArray(parsedLog.outlets) && parsedLog.outlets.length > 20) {
+                  parsedLog.outlets = parsedLog.outlets.slice(0, 20);
+                  localStorage.setItem(DAILY_LOG_KEY, JSON.stringify(parsedLog));
+                }
+              }
+            }
+            localStorage.setItem(key, JSON.stringify(val));
+            return true;
+          } catch (e2) {
+            return false;
+          }
+        }
       }
 
       function getSavedRepName() {
-        try { return localStorage.getItem(SAVED_REP_KEY) || ''; } catch (e) { return ''; }
+        try {
+          localStorage.removeItem('fieldprice_saved_rep_name');
+          return localStorage.getItem(SAVED_REP_KEY) || '';
+        } catch (e) { return ''; }
       }
 
       function saveRepName(name) {
@@ -1088,7 +1135,9 @@
       }
 
       function getSavedRepEmail() {
-        try { return String(localStorage.getItem(SAVED_EMAIL_KEY) || '').trim(); } catch (e) { return ''; }
+        try {
+          return String(localStorage.getItem(SAVED_EMAIL_KEY) || '').trim();
+        } catch (e) { return ''; }
       }
 
       function saveRepEmail(email) {
@@ -1126,6 +1175,30 @@
         if (!AUTO_USER_EMAIL) saveRepEmail(emailVal);
         toggleRepEdit(false);
         onRepChange();
+      }
+
+      function saveCurrentRoutePref() {
+        var repEl = document.getElementById('repSelect');
+        var routeEl = document.getElementById('routeField');
+        var rssEl = document.getElementById('rssRepFilter');
+        if (!repEl || !repEl.value || !routeEl || !routeEl.value) return;
+        setLocalJson(SAVED_ROUTE_KEY, {
+          rep: repEl.value,
+          route: routeEl.value,
+          rssRep: rssEl ? rssEl.value : ''
+        });
+      }
+
+      function getRecentSuppliers() {
+        var list = getLocalJson(RECENT_SUP_KEY, []);
+        return Array.isArray(list) ? list : [];
+      }
+
+      function pushRecentSupplier(name) {
+        var clean = String(name || '').trim();
+        if (!clean) return;
+        var next = [clean].concat(getRecentSuppliers().filter(function (s) { return s !== clean; })).slice(0, 4);
+        setLocalJson(RECENT_SUP_KEY, next);
       }
 
       function getTodayDateStr() {
@@ -1220,7 +1293,9 @@
         var reportBtnEl = document.getElementById('openReportBtn');
         var hasRep = Boolean(selectEl && selectEl.value);
         if (emailWrap) emailWrap.style.display = AUTO_USER_EMAIL ? 'none' : 'block';
-        if (emailEl && !emailEl.value && getSavedRepEmail()) emailEl.value = getSavedRepEmail();
+        if (emailEl && !emailEl.value && getSavedRepEmail()) {
+          emailEl.value = getSavedRepEmail();
+        }
         var activeEmail = getEffectiveUserEmail();
         var hasCompleteProfile = hasRep && isValidEmailAddress(activeEmail);
 
@@ -1244,6 +1319,10 @@
           if (cancelBtn) cancelBtn.style.display = 'none';
           if (priceFormEl) priceFormEl.style.display = 'block';
           if (reportBtnEl) reportBtnEl.style.display = 'inline-flex';
+        }
+        if (normSupplierText(selectEl ? selectEl.value : '') !== REPORT_REP_KEY) {
+          REPORT_DATA = null;
+          REPORT_REP_KEY = '';
         }
         renderDailyStat();
       }
@@ -1274,6 +1353,34 @@
       let FORM_EVENTS_BOUND = false;
 
       function initForm(config, isBackgroundRefresh) {
+        var savedBrandDraft = null;
+        if (isBackgroundRefresh) {
+          savedBrandDraft = {};
+          document.querySelectorAll('#brandSections .brand-section').forEach(function (sec) {
+            var bName = sec.getAttribute('data-brand');
+            if (!bName) return;
+            var supTypeEl = sec.querySelector('.sup-type-select');
+            var supEl = sec.querySelector('.sup-select');
+            savedBrandDraft[bName] = {
+              supType: supTypeEl ? supTypeEl.value : '',
+              supName: supEl ? supEl.value : '',
+              bp500: (sec.querySelector('.bp-500g') || {}).value || '',
+              bp1: (sec.querySelector('.bp-1kg') || {}).value || '',
+              bp2: (sec.querySelector('.bp-2kg') || {}).value || '',
+              sp500: (sec.querySelector('.sp-500g') || {}).value || '',
+              sp1: (sec.querySelector('.sp-1kg') || {}).value || '',
+              sp2: (sec.querySelector('.sp-2kg') || {}).value || '',
+            };
+          });
+        }
+        var prevRep = isBackgroundRefresh ? document.getElementById('repSelect').value : '';
+        var prevOutlet = isBackgroundRefresh ? document.getElementById('outletInput').value : '';
+        var prevCust = isBackgroundRefresh ? document.getElementById('customerTypeSelect').value : '';
+        var prevRssEl = isBackgroundRefresh ? document.getElementById('rssRepFilter') : null;
+        var prevRssFilter = prevRssEl ? prevRssEl.value : '';
+        var prevRouteEl = isBackgroundRefresh ? document.getElementById('routeField') : null;
+        var prevRoute = prevRouteEl ? prevRouteEl.value : '';
+
         if (config && Array.isArray(config.brands)) {
           config = Object.assign({}, config, {
             brands: config.brands.filter(function (b) { return normSupplierText(b) !== 'nyota'; })
@@ -1281,26 +1388,45 @@
         }
         CONFIG = config;
         CONFIG_VERSION++;
-        if (!isBackgroundRefresh) SELECTED_BRANDS = [];
-
+        if (!isBackgroundRefresh) {
+          SELECTED_BRANDS = [];
+        } else {
+          SELECTED_BRANDS = SELECTED_BRANDS.filter(function (b) {
+            return config.brands.indexOf(b) !== -1;
+          });
+        }
         const repSelect = document.getElementById('repSelect');
         repSelect.innerHTML = '<option value="" disabled selected>Select your name...</option>' +
           config.reps.map(function (r) {
             return '<option value="' + escHtml(r.name) + '">' + escHtml(r.name) + '</option>';
           }).join('');
 
-        var savedName = getSavedRepName();
+        var savedName = prevRep || getSavedRepName();
         var normSaved = savedName ? savedName.replace(/\s+/g, ' ').trim().toLowerCase() : '';
         var matchedRep = normSaved
           ? config.reps.find(function (r) { return r.name.replace(/\s+/g, ' ').trim().toLowerCase() === normSaved; })
           : null;
-        if (matchedRep) repSelect.value = matchedRep.name;
+        if (matchedRep) {
+          repSelect.value = matchedRep.name;
+        } else {
+          repSelect.value = '';
+          repSelect.selectedIndex = 0;
+        }
 
         const custSelect = document.getElementById('customerTypeSelect');
         custSelect.innerHTML = '<option value="" disabled selected>Select customer type...</option>' +
           config.customerTypes.map(function (ct) {
             return '<option value="' + escHtml(ct) + '">' + escHtml(ct) + '</option>';
           }).join('');
+        if (prevCust && config.customerTypes.indexOf(prevCust) !== -1) {
+          custSelect.value = prevCust;
+        } else {
+          custSelect.value = '';
+          custSelect.selectedIndex = 0;
+        }
+        if (prevOutlet) {
+          document.getElementById('outletInput').value = prevOutlet;
+        }
 
         renderBrandsDropdown();
 
@@ -1331,6 +1457,8 @@
             } else {
               SELECTED_BRANDS.push(brand);
             }
+            FORCE_PAIR_FEEDBACK = false;
+            clearFieldValidationHints_();
             renderBrandsDropdown();
             renderBrandSections();
           });
@@ -1343,34 +1471,217 @@
           });
 
           repSelect.addEventListener('change', function () {
-            if (repSelect.value) saveRepName(repSelect.value);
+            if (repSelect.value) {
+              saveRepName(repSelect.value);
+              if (AUTO_USER_EMAIL || isValidEmailAddress(getEffectiveUserEmail())) {
+                toggleRepEdit(false);
+              }
+            }
             onRepChange();
           });
 
+          var repEmailInputEl = document.getElementById('repEmailInput');
+          if (repEmailInputEl) {
+            repEmailInputEl.addEventListener('keydown', function (e) {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                confirmRepIdentity();
+              }
+            });
+          }
+
           custSelect.addEventListener('change', function () {
+            FORCE_PAIR_FEEDBACK = false;
+            clearFieldValidationHints_();
             updateCustomerTypePriceUi();
           });
 
-          document.getElementById('outletInput').addEventListener('input', checkDuplicateOutlet);
+          document.getElementById('outletInput').addEventListener('input', function () {
+            clearFieldValidationHints_(this);
+            checkDuplicateOutlet();
+          });
+
           document.getElementById('routeContainer').addEventListener('change', function (e) {
             if (e.target && e.target.id === 'routeField') {
+              clearFieldValidationHints_(e.target);
+              saveCurrentRoutePref();
               checkDuplicateOutlet();
               renderBrandSections();
             }
           });
 
+          document.getElementById('brandSections').addEventListener('change', function (e) {
+            if (!e.target || !e.target.classList) return;
+            if (e.target.classList.contains('sup-type-select') || e.target.classList.contains('sup-select')) {
+              clearFieldValidationHints_(e.target);
+            }
+            if (e.target.classList.contains('sup-select') && e.target.value) {
+              pushRecentSupplier(e.target.value);
+            }
+          });
+
           document.getElementById('brandSections').addEventListener('input', function () {
+            clearStatusErrIfVisible_();
             refreshAllPriceFeedback();
           });
 
           window.addEventListener('online', flushOfflineQueue);
+          document.addEventListener('visibilitychange', function () {
+            if (document.visibilityState === 'visible' && navigator.onLine !== false) {
+              flushOfflineQueue();
+            }
+          });
         }
 
         toggleRepEdit(!matchedRep || !isValidEmailAddress(getEffectiveUserEmail()));
         onRepChange();
+
+        if (isBackgroundRefresh) {
+          if (prevRssFilter) {
+            var rssEl = document.getElementById('rssRepFilter');
+            if (rssEl && Array.prototype.some.call(rssEl.options, function (o) { return o.value === prevRssFilter; })) {
+              rssEl.value = prevRssFilter;
+              updateRssRouteOptions();
+            }
+          }
+          if (prevRoute) {
+            var routeEl = document.getElementById('routeField');
+            if (routeEl) {
+              if (routeEl.tagName === 'SELECT') {
+                if (Array.prototype.some.call(routeEl.options, function (o) { return o.value === prevRoute; })) {
+                  routeEl.value = prevRoute;
+                }
+              } else {
+                routeEl.value = prevRoute;
+              }
+            }
+          }
+          renderBrandSections();
+          if (savedBrandDraft) {
+            document.querySelectorAll('#brandSections .brand-section').forEach(function (sec) {
+              var bName = sec.getAttribute('data-brand');
+              var d = bName && savedBrandDraft[bName];
+              if (!d) return;
+              var supTypeEl = sec.querySelector('.sup-type-select');
+              if (supTypeEl && d.supType) {
+                supTypeEl.value = d.supType;
+                filterBrandSuppliers(supTypeEl);
+                var supEl = sec.querySelector('.sup-select');
+                if (supEl && d.supName && Array.prototype.some.call(supEl.options, function (o) { return o.value === d.supName; })) {
+                  supEl.value = d.supName;
+                }
+              }
+              if (d.bp500) sec.querySelector('.bp-500g').value = d.bp500;
+              if (d.bp1) sec.querySelector('.bp-1kg').value = d.bp1;
+              if (d.bp2) sec.querySelector('.bp-2kg').value = d.bp2;
+              if (d.sp500) sec.querySelector('.sp-500g').value = d.sp500;
+              if (d.sp1) sec.querySelector('.sp-1kg').value = d.sp1;
+              if (d.sp2) sec.querySelector('.sp-2kg').value = d.sp2;
+            });
+            refreshAllPriceFeedback();
+          }
+        }
+
         renderDailyStat();
         renderOfflineBar();
         checkDuplicateOutlet();
+      }
+
+      var CURRENT_RSS_ROUTES = [];
+
+      function updateRssRouteOptions() {
+        var repFilter = document.getElementById('rssRepFilter');
+        var searchEl = document.getElementById('routeSearchInput');
+        var selectEl = document.getElementById('routeField');
+        if (!selectEl) return;
+
+        var selectedRepFilter = repFilter ? repFilter.value : '';
+        if (!selectedRepFilter) {
+          if (searchEl) searchEl.style.display = 'none';
+          selectEl.disabled = true;
+          selectEl.innerHTML = '<option value="" disabled selected>Select rep first...</option>';
+          selectEl.value = '';
+          selectEl.selectedIndex = 0;
+          return;
+        }
+        selectEl.disabled = false;
+        var q = searchEl ? searchEl.value.trim().toLowerCase() : '';
+
+        var repScopedSeen = {};
+        var repScopedCount = 0;
+        CURRENT_RSS_ROUTES.forEach(function (item) {
+          if (item.repName === selectedRepFilter) {
+            if (!repScopedSeen[item.route]) {
+              repScopedSeen[item.route] = true;
+              repScopedCount++;
+            }
+          }
+        });
+
+        var filtered = CURRENT_RSS_ROUTES.filter(function (item) {
+          var matchesRep = item.repName === selectedRepFilter;
+          var matchesQuery = !q || item.route.toLowerCase().indexOf(q) !== -1 || item.repName.toLowerCase().indexOf(q) !== -1;
+          return matchesRep && matchesQuery;
+        });
+
+        var seen = {};
+        var unique = [];
+        filtered.forEach(function (item) {
+          if (!seen[item.route]) {
+            seen[item.route] = true;
+            unique.push(item);
+          }
+        });
+
+        if (searchEl) {
+          searchEl.style.display = repScopedCount > 15 ? 'block' : 'none';
+        }
+
+        var prev = selectEl.value;
+        var capped = unique.slice(0, 20);
+        if (!capped.length) {
+          selectEl.innerHTML = '<option value="">No matching route found</option>';
+          selectEl.value = '';
+          return;
+        }
+        selectEl.innerHTML = '<option value="" disabled selected>Select route...</option>' +
+          capped.map(function (item) {
+            return '<option value="' + escHtml(item.route) + '">' + escHtml(item.route) + '</option>';
+          }).join('');
+        if (prev && capped.some(function (item) { return item.route === prev; })) {
+          selectEl.value = prev;
+        } else {
+          selectEl.value = '';
+          selectEl.selectedIndex = 0;
+        }
+      }
+
+      var CURRENT_RSR_ROUTES = [];
+
+      function updateRsrRouteOptions() {
+        var searchEl = document.getElementById('rsrRouteSearch');
+        var selectEl = document.getElementById('routeField');
+        if (!selectEl) return;
+        var q = searchEl ? searchEl.value.trim().toLowerCase() : '';
+        var filtered = CURRENT_RSR_ROUTES.filter(function (rt) {
+          return !q || rt.toLowerCase().indexOf(q) !== -1;
+        }).slice(0, 25);
+        if (!filtered.length) {
+          selectEl.innerHTML = '<option value="">No matching route found</option>';
+          selectEl.value = '';
+          return;
+        }
+        var prev = selectEl.value;
+        selectEl.innerHTML = '<option value="" disabled selected>Select route...</option>' +
+          filtered.map(function (rt) {
+            return '<option value="' + escHtml(rt) + '">' + escHtml(rt) + '</option>';
+          }).join('');
+        if (prev && filtered.indexOf(prev) !== -1) {
+          selectEl.value = prev;
+        } else {
+          selectEl.value = '';
+          selectEl.selectedIndex = 0;
+        }
       }
 
       function onRepChange() {
@@ -1384,20 +1695,77 @@
           return;
         }
 
-        if (rep.routes && rep.routes.length) {
-          routeContainer.innerHTML = '<select id="routeField" required><option value="" disabled selected>Select route...</option>' + rep.routes.map(function (rt) {
-            return '<option value="' + escHtml(rt) + '">' + escHtml(rt) + '</option>';
-          }).join('') + '</select>';
+        const isRSS = normalizeRole(rep.role) === 'RSS';
+        if (isRSS) {
+          var supervised = getSupervisedReps(rep);
+          CURRENT_RSS_ROUTES = [];
+          supervised.forEach(function (sr) {
+            (sr.routes || []).forEach(function (rt) {
+              CURRENT_RSS_ROUTES.push({ repName: sr.name, route: rt });
+            });
+          });
+          (rep.routes || []).forEach(function (rt) {
+            CURRENT_RSS_ROUTES.push({ repName: rep.name, route: rt });
+          });
+
+          if (CURRENT_RSS_ROUTES.length) {
+            var filterReps = supervised.slice();
+            if (rep.routes && rep.routes.length) {
+              filterReps.push(rep);
+            }
+            var repOptions = '<option value="" disabled selected>Select rep...</option>' +
+              filterReps.map(function (sr) {
+                return '<option value="' + escHtml(sr.name) + '">' + escHtml(sr.name) + ' (' + (sr.routes || []).length + ')</option>';
+              }).join('');
+
+            routeContainer.innerHTML =
+              '<select id="rssRepFilter" style="margin-bottom:6px;height:30px;font-size:12px;" onchange="var rf=document.getElementById(\'routeField\');if(rf)rf.value=\'\';updateRssRouteOptions();renderBrandSections();checkDuplicateOutlet()">' + repOptions + '</select>' +
+              '<input id="routeSearchInput" type="text" placeholder="Type to search routes..." style="margin-bottom:6px;display:none;" oninput="updateRssRouteOptions();renderBrandSections();checkDuplicateOutlet()" />' +
+              '<select id="routeField" disabled required><option value="" disabled selected>Select rep first...</option></select>';
+            var rssInitEl = document.getElementById('rssRepFilter');
+            if (rssInitEl) { rssInitEl.value = ''; rssInitEl.selectedIndex = 0; }
+            updateRssRouteOptions();
+          } else {
+            routeContainer.innerHTML = '<input id="routeField" type="text" placeholder="Enter route (e.g. Kitengela)" required />';
+          }
+        } else if (rep.routes && rep.routes.length) {
+          CURRENT_RSR_ROUTES = rep.routes.slice();
+          if (CURRENT_RSR_ROUTES.length > 15) {
+            routeContainer.innerHTML =
+              '<input id="rsrRouteSearch" type="text" placeholder="Search routes..." style="margin-bottom:6px;height:30px;font-size:12px;" oninput="updateRsrRouteOptions();renderBrandSections()" />' +
+              '<select id="routeField" required></select>';
+            updateRsrRouteOptions();
+          } else {
+            routeContainer.innerHTML = '<select id="routeField" required><option value="" disabled selected>Select route...</option>' + CURRENT_RSR_ROUTES.map(function (rt) {
+              return '<option value="' + escHtml(rt) + '">' + escHtml(rt) + '</option>';
+            }).join('') + '</select>';
+            var rsrInitEl = document.getElementById('routeField');
+            if (rsrInitEl) { rsrInitEl.value = ''; rsrInitEl.selectedIndex = 0; }
+          }
         } else {
           routeContainer.innerHTML = '<input id="routeField" type="text" placeholder="Enter route (e.g. Kitengela)" required />';
         }
 
         renderBrandSections();
         checkDuplicateOutlet();
+        scheduleReportPrefetch_(300);
+      }
+
+      function getCategorizedSuppliers(brand, regionRaw) {
+        var regional = filterSuppliersForRegion(CONFIG.suppliers, regionRaw, brand);
+        var distributors = regional.filter(function (s) { return !isSubDistributorCat(s.category); });
+        var subDistributors = regional.filter(function (s) { return isSubDistributorCat(s.category); });
+        return {
+          distributors: distributors,
+          subDistributors: subDistributors,
+          defaultCategory: distributors.length ? 'Distributor' : 'Sub-Distributor',
+          all: regional
+        };
       }
 
       var SKU_SIZES = ['500g', '1kg', '2kg'];
       var SKU_PACKS_PER_BALE = { '500g': 40, '1kg': 20, '2kg': 10 };
+      var RETAIL_MAX_PACKET_PRICE = 110;
       var RETAIL_MAX_PACKET_PRICE_BY_SKU = { '500g': 40, '1kg': 60, '2kg': 110 };
 
       function isPacketSellingCustomer(customerType) {
@@ -1405,11 +1773,128 @@
       }
 
       function isSupermarketCustomer(customerType) {
-        return String(customerType || '').trim().toLowerCase() === 'supermarket/minimart';
+        return String(customerType || '').replace(/\s+/g, ' ').trim().toLowerCase().replace(/\s*\/\s*/g, '/') === 'supermarket/minimart';
+      }
+
+      function validateSkuPricePair(customerType, brand, sku, buyRaw, sellRaw, requireCompletePair) {
+        var buyTrim = String(buyRaw == null ? '' : buyRaw).trim();
+        var sellTrim = String(sellRaw == null ? '' : sellRaw).trim();
+        var buy = Number(buyTrim);
+        var sell = Number(sellTrim);
+
+        if (buyTrim !== '' && (!isFinite(buy) || buy <= 0)) {
+          return 'Buying price for ' + brand + ' ' + sku + ' must be greater than 0.';
+        }
+        if (sellTrim !== '' && (!isFinite(sell) || sell <= 0)) {
+          return 'Selling price for ' + brand + ' ' + sku + ' must be greater than 0.';
+        }
+
+        if (requireCompletePair) {
+          if (buyTrim !== '' && sellTrim === '') {
+            return 'Selling price for ' + brand + ' ' + sku + ' is required when buying price is entered.';
+          }
+          if (sellTrim !== '' && buyTrim === '' && !isSupermarketCustomer(customerType)) {
+            return 'Buying price for ' + brand + ' ' + sku + ' is required when selling price is entered.';
+          }
+        }
+
+        if (!customerType) return null;
+        var isPacketSeller = isPacketSellingCustomer(customerType);
+        var maxRetailPrice = RETAIL_MAX_PACKET_PRICE_BY_SKU[sku] || RETAIL_MAX_PACKET_PRICE;
+        if (sellTrim !== '' && isPacketSeller && sell > maxRetailPrice) {
+          return customerType + ' selling price for ' + brand + ' ' + sku + ' cannot exceed ' + maxRetailPrice + '.';
+        }
+
+        if (buyTrim !== '' && sellTrim !== '') {
+          var packs = SKU_PACKS_PER_BALE[sku] || 1;
+          if (isPacketSeller) {
+            var baleEq = sell * packs;
+            if (baleEq <= buy) {
+              return 'Selling price for ' + brand + ' ' + sku + ' must be higher than buying price.';
+            }
+          } else if (sell <= buy) {
+            return 'Selling price for ' + brand + ' ' + sku + ' must be higher than buying price.';
+          }
+        }
+
+        return null;
+      }
+
+      function hasBrandMinimumValidEntry(customerType, buyingPrice, sellingPrice) {
+        var allowSellOnly = isSupermarketCustomer(customerType);
+        for (var i = 0; i < SKU_SIZES.length; i++) {
+          var sku = SKU_SIZES[i];
+          var bStr = String(buyingPrice && buyingPrice[sku] != null ? buyingPrice[sku] : '').trim();
+          var sStr = String(sellingPrice && sellingPrice[sku] != null ? sellingPrice[sku] : '').trim();
+          var bNum = Number(bStr);
+          var sNum = Number(sStr);
+          var hasBuy = bStr !== '' && isFinite(bNum) && bNum > 0;
+          var hasSell = sStr !== '' && isFinite(sNum) && sNum > 0;
+          if (allowSellOnly) {
+            if (hasSell) return true;
+          } else if (hasBuy && hasSell) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+      function getSkuMarginInfo(customerType, sku, buyRaw, sellRaw) {
+        if (!customerType) return null;
+        var sellTrim = String(sellRaw == null ? '' : sellRaw).trim();
+        var buyTrim = String(buyRaw == null ? '' : buyRaw).trim();
+        var sell = Number(sellTrim);
+        var buy = Number(buyTrim);
+
+        var isPacketSeller = isPacketSellingCustomer(customerType);
+        var maxRetailPrice = RETAIL_MAX_PACKET_PRICE_BY_SKU[sku] || RETAIL_MAX_PACKET_PRICE;
+        if (sellTrim !== '' && isPacketSeller && isFinite(sell) && sell > maxRetailPrice) {
+          return { label: 'Max ' + maxRetailPrice, isInvalid: true };
+        }
+        if (buyTrim === '' || sellTrim === '' || !isFinite(buy) || !isFinite(sell) || buy <= 0) {
+          return null;
+        }
+
+        var packs = SKU_PACKS_PER_BALE[sku] || 1;
+        if (isPacketSeller) {
+          var diffPacket = sell * packs - buy;
+          return {
+            label: (diffPacket >= 0 ? '+' : '') + Math.round(diffPacket),
+            isInvalid: diffPacket <= 0
+          };
+        }
+
+        var diff = sell - buy;
+        return {
+          label: (diff >= 0 ? '+' : '') + Math.round(diff),
+          isInvalid: diff <= 0
+        };
       }
 
       function getSellingPriceLabel(customerType) {
-        return customerType === 'Wholesaler' ? 'Bales' : 'Packets';
+        if (customerType === 'Wholesaler') return 'Bales';
+        return 'Packets';
+      }
+
+      var FORCE_PAIR_FEEDBACK = false;
+
+      function clearStatusErrIfVisible_() {
+        var msg = document.getElementById('statusMsg');
+        if (msg && msg.className === 'msg err') {
+          msg.textContent = '';
+          msg.className = 'msg';
+        }
+      }
+
+      function clearFieldValidationHints_(targetEl) {
+        clearStatusErrIfVisible_();
+        if (targetEl && targetEl.classList) {
+          targetEl.classList.remove('input-err');
+          return;
+        }
+        document.querySelectorAll('#outletInput.input-err, #routeField.input-err, #customerTypeSelect.input-err, #brandDropdownBtn.input-err, .sup-type-select.input-err, .sup-select.input-err').forEach(function (el) {
+          el.classList.remove('input-err');
+        });
       }
 
       function updateCustomerTypePriceUi() {
@@ -1418,10 +1903,10 @@
         var isRetailer = isPacketSellingCustomer(customerType);
         var labelText = getSellingPriceLabel(customerType);
         document.querySelectorAll('.sell-price-label').forEach(function (lbl) {
-          lbl.textContent = labelText;
+          if (lbl.textContent !== labelText) lbl.textContent = labelText;
         });
         SKU_SIZES.forEach(function (sku) {
-          var maxRetailPrice = RETAIL_MAX_PACKET_PRICE_BY_SKU[sku];
+          var maxRetailPrice = RETAIL_MAX_PACKET_PRICE_BY_SKU[sku] || RETAIL_MAX_PACKET_PRICE;
           document.querySelectorAll('.sp-' + sku).forEach(function (inp) {
             if (isRetailer) inp.setAttribute('max', String(maxRetailPrice));
             else inp.removeAttribute('max');
@@ -1430,61 +1915,163 @@
         refreshAllPriceFeedback();
       }
 
-      function refreshAllPriceFeedback() {
+      function refreshAllPriceFeedback(requirePairs) {
         var custEl = document.getElementById('customerTypeSelect');
         var customerType = custEl ? custEl.value : 'Retailer';
-        var isRetailer = isPacketSellingCustomer(customerType);
+        var usePairCheck = Boolean(requirePairs || FORCE_PAIR_FEEDBACK);
+        var allowSellOnly = isSupermarketCustomer(customerType);
+        var isPacketSeller = isPacketSellingCustomer(customerType);
+        var anyForcedErrRemaining = false;
 
         document.querySelectorAll('.brand-section').forEach(function (sec) {
+          var brand = sec.getAttribute('data-brand');
+          var firstErr = null;
+          var bpMap = {};
+          var spMap = {};
+
           SKU_SIZES.forEach(function (sku) {
             var bpEl = sec.querySelector('.bp-' + sku);
             var spEl = sec.querySelector('.sp-' + sku);
             var marginEl = sec.querySelector('.margin-' + sku);
-            var buy = Number(bpEl ? bpEl.value : 0);
-            var sell = Number(spEl ? spEl.value : 0);
-            if (!marginEl) return;
+            var buyRaw = bpEl ? bpEl.value : '';
+            var sellRaw = spEl ? spEl.value : '';
+            bpMap[sku] = buyRaw;
+            spMap[sku] = sellRaw;
 
-            if (buy > 0 && sell > 0) {
-              var diff = isRetailer ? (sell * (SKU_PACKS_PER_BALE[sku] || 1) - buy) : (sell - buy);
-              marginEl.textContent = (diff >= 0 ? '+' : '') + Math.round(diff);
-              marginEl.className = 'sku-margin margin-' + sku + (diff > 0 ? ' ok' : ' err');
-            } else {
-              marginEl.textContent = '—';
-              marginEl.className = 'sku-margin margin-' + sku;
+            var buyTrim = String(buyRaw == null ? '' : buyRaw).trim();
+            var sellTrim = String(sellRaw == null ? '' : sellRaw).trim();
+            var buyNum = Number(buyTrim);
+            var sellNum = Number(sellTrim);
+            var maxRetailPrice = RETAIL_MAX_PACKET_PRICE_BY_SKU[sku] || RETAIL_MAX_PACKET_PRICE;
+
+            var err = validateSkuPricePair(customerType, brand, sku, buyRaw, sellRaw, usePairCheck);
+            if (err && !firstErr) firstErr = err;
+
+            var buyBad = (buyTrim !== '' && (!isFinite(buyNum) || buyNum <= 0)) ||
+              (usePairCheck && sellTrim !== '' && buyTrim === '' && !allowSellOnly);
+            var sellBad = (sellTrim !== '' && (!isFinite(sellNum) || sellNum <= 0)) ||
+              (sellTrim !== '' && isPacketSeller && isFinite(sellNum) && sellNum > maxRetailPrice) ||
+              (usePairCheck && buyTrim !== '' && sellTrim === '') ||
+              Boolean(err && err.indexOf('must be higher') !== -1);
+
+            if (bpEl && bpEl.classList.contains('input-err') !== Boolean(buyBad)) {
+              bpEl.classList.toggle('input-err', Boolean(buyBad));
+            }
+            if (spEl && spEl.classList.contains('input-err') !== Boolean(sellBad)) {
+              spEl.classList.toggle('input-err', Boolean(sellBad));
+            }
+
+            var info = getSkuMarginInfo(customerType, sku, buyRaw, sellRaw);
+            if (marginEl) {
+              var nextText = info ? info.label : '—';
+              var nextClass = info ? ('sku-margin margin-' + sku + (info.isInvalid ? ' err' : ' ok')) : ('sku-margin margin-' + sku);
+              if (marginEl.textContent !== nextText) marginEl.textContent = nextText;
+              if (marginEl.className !== nextClass) marginEl.className = nextClass;
             }
           });
+
+          if (usePairCheck && !firstErr && !hasBrandMinimumValidEntry(customerType, bpMap, spMap)) {
+            firstErr = allowSellOnly
+              ? 'Please enter at least one selling price (or complete buy & sell pair) for ' + brand + '.'
+              : 'Please enter both Buying and Selling price for at least one SKU of ' + brand + '.';
+          }
+          if (usePairCheck && firstErr) anyForcedErrRemaining = true;
+
+          var errBox = sec.querySelector('.brand-price-err');
+          if (errBox) {
+            var nextErrText = firstErr || '';
+            var nextErrDisplay = firstErr ? 'block' : 'none';
+            if (errBox.textContent !== nextErrText) errBox.textContent = nextErrText;
+            if (errBox.style.display !== nextErrDisplay) errBox.style.display = nextErrDisplay;
+          }
         });
+
+        if (FORCE_PAIR_FEEDBACK && !anyForcedErrRemaining) {
+          FORCE_PAIR_FEEDBACK = false;
+        }
+      }
+
+      function getRouteResolvedCounty() {
+        var routeEl = document.getElementById('routeField');
+        var rVal = routeEl ? String(routeEl.value || '').replace(/\s+/g, ' ').trim().toLowerCase() : '';
+        return (CONFIG && CONFIG.routeCounties && rVal) ? (CONFIG.routeCounties[rVal] || '') : '';
+      }
+
+      function buildSupplierOptionsHtml(suppliersList, catLabel) {
+        if (!suppliersList || !suppliersList.length) {
+          return '<option value="">No ' + escHtml(catLabel) + 's in region</option>';
+        }
+        var baseOpt = '<option value="">Select ' + escHtml(catLabel) + '...</option>';
+        return baseOpt + suppliersList.map(function (s) {
+          return '<option value="' + escHtml(s.name) + '">' + escHtml(s.name) + '</option>';
+        }).join('');
+      }
+
+      function applyFirstSupplierToAll() {
+        var sections = document.querySelectorAll('.brand-section');
+        if (sections.length < 2) return;
+        var firstSec = sections[0];
+        var firstType = firstSec.querySelector('.sup-type-select').value;
+        var firstSup = firstSec.querySelector('.sup-select').value;
+        if (!firstSup) {
+          var msg = document.getElementById('statusMsg');
+          msg.textContent = 'Select a supplier on ' + firstSec.getAttribute('data-brand') + ' first.';
+          msg.className = 'msg err';
+          return;
+        }
+        for (var i = 1; i < sections.length; i++) {
+          var sec = sections[i];
+          var typeEl = sec.querySelector('.sup-type-select');
+          if (typeEl && typeEl.value !== firstType) {
+            typeEl.value = firstType;
+            filterBrandSuppliers(typeEl);
+          }
+          var supEl = sec.querySelector('.sup-select');
+          if (supEl && Array.prototype.some.call(supEl.options, function (o) { return o.value === firstSup; })) {
+            supEl.value = firstSup;
+            supEl.classList.remove('input-err');
+          }
+        }
       }
 
       function renderBrandSections() {
+        FORCE_PAIR_FEEDBACK = false;
         const custEl = document.getElementById('customerTypeSelect');
         const customerType = custEl ? custEl.value : '';
+        const isRetailer = isPacketSellingCustomer(customerType);
+        const selectedBrands = SELECTED_BRANDS.slice();
+
         const container = document.getElementById('brandSections');
-        if (!SELECTED_BRANDS.length) {
+        if (!selectedBrands.length) {
           container.innerHTML = '';
           return;
         }
-
-        container.innerHTML = SELECTED_BRANDS.map(function (brand) {
+        container.innerHTML = selectedBrands.map(function (brand, brandIdx) {
           const sellLabel = getSellingPriceLabel(customerType);
+          const applyAllBtn = brandIdx === 0 && selectedBrands.length > 1
+            ? '<button type="button" class="mini-link-btn" onclick="applyFirstSupplierToAll()">Copy supplier to all</button>'
+            : '';
+
           var rowsHtml = SKU_SIZES.map(function (sku) {
+            var maxRetailPrice = RETAIL_MAX_PACKET_PRICE_BY_SKU[sku] || RETAIL_MAX_PACKET_PRICE;
+            var maxAttr = isRetailer ? ' max="' + maxRetailPrice + '"' : '';
             return '<tr>' +
               '<td class="sku-label">' + sku + '</td>' +
-              '<td><input type="number" inputmode="decimal" step="0.01" min="0" class="bp-' + sku + '" placeholder="0" /></td>' +
-              '<td><input type="number" inputmode="decimal" step="0.01" min="0" class="sp-' + sku + '" placeholder="0" /></td>' +
+              '<td><input type="number" inputmode="decimal" step="0.01" min="0" class="bp-' + sku + '" aria-label="' + escHtml(brand) + ' ' + sku + ' buy price" placeholder="0" /></td>' +
+              '<td><input type="number" inputmode="decimal" step="0.01" min="0"' + maxAttr + ' class="sp-' + sku + '" aria-label="' + escHtml(brand) + ' ' + sku + ' sell price" placeholder="0" /></td>' +
               '<td class="margin-cell"><span class="sku-margin margin-' + sku + '">—</span></td>' +
             '</tr>';
           }).join('');
 
           return '<div class="brand-section" data-brand="' + escHtml(brand) + '">' +
-            '<div class="brand-title-row"><span class="brand-title">' + escHtml(brand) + '</span></div>' +
+            '<div class="brand-title-row"><span class="brand-title">' + escHtml(brand) + '</span>' + applyAllBtn + '</div>' +
             '<div class="sup-grid">' +
-              '<select class="sup-type-select" onchange="filterBrandSuppliers(this)" required>' +
+              '<select class="sup-type-select" aria-label="' + escHtml(brand) + ' Supplier Type" onchange="filterBrandSuppliers(this)" required>' +
                 '<option value="" disabled selected>Supplier type...</option>' +
                 '<option value="Distributor">Distributor</option>' +
                 '<option value="Sub-Distributor">Sub - Distributor</option>' +
               '</select>' +
-              '<select class="sup-select" disabled required><option value="">Select type first...</option></select>' +
+              '<select class="sup-select" aria-label="' + escHtml(brand) + ' Supplier Name" disabled required><option value="">Select type first...</option></select>' +
             '</div>' +
             '<div class="price-table-wrap">' +
               '<table class="price-table">' +
@@ -1509,161 +2096,797 @@
         if (!category) {
           supSelect.disabled = true;
           supSelect.innerHTML = '<option value="">Select type first...</option>';
+          supSelect.value = '';
+          supSelect.classList.remove('input-err');
           return;
         }
         supSelect.disabled = false;
         const brand = section.getAttribute('data-brand');
         const effectiveRegion = getEffectiveRepRegion();
-        const regional = filterSuppliersForRegion(CONFIG.suppliers, effectiveRegion, brand);
-        const filtered = regional.filter(function (s) {
-          return category === 'Distributor' ? !isSubDistributorCat(s.category) : isSubDistributorCat(s.category);
-        });
 
-        supSelect.innerHTML = '<option value="">Select ' + escHtml(category) + '...</option>' +
-          filtered.map(function (s) {
-            return '<option value="' + escHtml(s.name) + '">' + escHtml(s.name) + '</option>';
-          }).join('');
+        const catData = getCategorizedSuppliers(brand, effectiveRegion);
+        const filtered = category === 'Distributor' ? catData.distributors : catData.subDistributors;
+        const catLabel = category === 'Sub-Distributor' ? 'Sub - Distributor' : 'Distributor';
+
+        const prevVal = supSelect.value;
+        supSelect.innerHTML = buildSupplierOptionsHtml(filtered, catLabel);
+
+        if (filtered.some(function (s) { return s.name === prevVal; })) {
+          supSelect.value = prevVal;
+        }
+        supSelect.classList.remove('input-err');
       }
 
-      // =========================================================================
-      // SUBMISSION VIA FETCH (Replacing google.script.run)
-      // =========================================================================
-      let IS_SUBMITTING = false;
+      var IS_SUBMITTING = false;
+      function makeSubmissionId_() {
+        if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+          return crypto.randomUUID();
+        }
+        return 'sub-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
+      }
 
-      document.getElementById('priceForm').addEventListener('submit', async function (e) {
+      function isValidationErrorMessage_(errText) {
+        var lower = String(errText || '').toLowerCase();
+        return (
+          lower.indexOf('buying price for ') !== -1 ||
+          lower.indexOf('selling price for ') !== -1 ||
+          lower.indexOf('please enter ') !== -1 ||
+          lower.indexOf('please select ') !== -1 ||
+          lower.indexOf('must be higher than buying price') !== -1 ||
+          lower.indexOf('must be greater than 0') !== -1 ||
+          lower.indexOf('is required when ') !== -1 ||
+          lower.indexOf('cannot exceed ') !== -1
+        );
+      }
+
+      function blurActiveControl_() {
+        try {
+          if (document.activeElement && typeof document.activeElement.blur === 'function') {
+            document.activeElement.blur();
+          }
+        } catch (e) {}
+      }
+
+      function pinOuterWindow_() {
+        try {
+          if (document.documentElement && document.documentElement.scrollTop !== 0) {
+            document.documentElement.scrollTop = 0;
+          }
+          if (document.body && document.body.scrollTop !== 0) {
+            document.body.scrollTop = 0;
+          }
+          if (window.scrollX !== 0 || window.scrollY !== 0) {
+            window.scrollTo(0, 0);
+          }
+        } catch (e) {}
+      }
+
+      function scrollChildIntoAppScroll_(el) {
+        try {
+          var scroller = document.getElementById('appScroll');
+          if (!scroller || !el || typeof el.getBoundingClientRect !== 'function') return;
+          var sRect = scroller.getBoundingClientRect();
+          var eRect = el.getBoundingClientRect();
+          if (eRect.top < sRect.top + 10 || eRect.bottom > sRect.bottom - 10) {
+            var nextTop = scroller.scrollTop + (eRect.top - sRect.top) - 14;
+            scroller.scrollTop = Math.max(0, nextTop);
+          }
+        } catch (e) {}
+      }
+
+      function showSubmitValidationError_(errText, highlightEl, scrollTargetEl, enablePairFeedback) {
+        var msg = document.getElementById('statusMsg');
+        blurActiveControl_();
+        if (highlightEl && highlightEl.classList) {
+          highlightEl.classList.add('input-err');
+        }
+        if (enablePairFeedback) {
+          FORCE_PAIR_FEEDBACK = true;
+          refreshAllPriceFeedback(true);
+        }
+        if (msg) {
+          msg.textContent = errText;
+          msg.className = 'msg err';
+        }
+        pinOuterWindow_();
+        var scrollTarget = scrollTargetEl || highlightEl || msg;
+        if (scrollTarget) scrollChildIntoAppScroll_(scrollTarget);
+        if (typeof forceCompositorHitTestSync_ === 'function') forceCompositorHitTestSync_();
+        setTimeout(function () {
+          pinOuterWindow_();
+          if (scrollTarget) scrollChildIntoAppScroll_(scrollTarget);
+          if (typeof forceCompositorHitTestSync_ === 'function') forceCompositorHitTestSync_();
+        }, 120);
+      }
+
+      document.getElementById('priceForm').addEventListener('submit', function (e) {
         e.preventDefault();
         if (IS_SUBMITTING) return;
-
         const btn = document.getElementById('submitBtn');
         const msg = document.getElementById('statusMsg');
+        clearFieldValidationHints_();
 
-        const outletVal = (document.getElementById('outletInput').value || '').trim();
-        const routeVal = (document.getElementById('routeField').value || '').trim();
-        const custVal = (document.getElementById('customerTypeSelect').value || '').trim();
-        const submitterEmail = getEffectiveUserEmail();
+        if (!document.getElementById('repSelect').value) {
+          toggleRepEdit(true);
+          showSubmitValidationError_('Please select your Name first.', document.getElementById('repSelect'), document.getElementById('repSetupBox'), false);
+          return;
+        }
+        var submitterEmail = getEffectiveUserEmail();
+        if (!isValidEmailAddress(submitterEmail)) {
+          toggleRepEdit(true);
+          showSubmitValidationError_('Please enter a valid Email address first.', document.getElementById('repEmailInput'), document.getElementById('repSetupBox'), false);
+          return;
+        }
 
-        if (!outletVal || !routeVal || !custVal || !SELECTED_BRANDS.length) {
-          msg.textContent = 'Please fill all required fields.';
-          msg.className = 'msg err';
+        const outletEl = document.getElementById('outletInput');
+        const outletVal = outletEl ? outletEl.value.trim() : '';
+        if (!outletVal) {
+          showSubmitValidationError_('Please enter the Outlet Name.', outletEl, outletEl, false);
+          return;
+        }
+
+        const routeEl = document.getElementById('routeField');
+        const routeVal = routeEl ? routeEl.value.trim() : '';
+        if (!routeVal) {
+          showSubmitValidationError_('Please select or enter a Route.', routeEl, routeEl, false);
+          return;
+        }
+
+        const custEl = document.getElementById('customerTypeSelect');
+        const customerType = custEl ? custEl.value : '';
+        if (!customerType) {
+          showSubmitValidationError_('Please select a Customer Type.', custEl, custEl, false);
+          return;
+        }
+
+        if (!SELECTED_BRANDS.length) {
+          showSubmitValidationError_('Please select at least one Brand Stocked.', document.getElementById('brandDropdownBtn'), document.getElementById('brandDropdownBtn'), false);
           return;
         }
 
         const brandsStocked = [];
         const brandData = {};
+        let validationError = null;
+        let firstBadHighlightEl = null;
+        let firstBadScrollEl = null;
+        let hasPairPriceErr = false;
 
         document.querySelectorAll('.brand-section').forEach(function (sec) {
           const brand = sec.getAttribute('data-brand');
           brandsStocked.push(brand);
-          brandData[brand] = {
-            supplierName: (sec.querySelector('.sup-select') || {}).value || '',
-            supplierType: (sec.querySelector('.sup-type-select') || {}).value || '',
-            buyingPrice: {
-              '500g': (sec.querySelector('.bp-500g') || {}).value || '',
-              '1kg': (sec.querySelector('.bp-1kg') || {}).value || '',
-              '2kg': (sec.querySelector('.bp-2kg') || {}).value || ''
-            },
-            sellingPrice: {
-              '500g': (sec.querySelector('.sp-500g') || {}).value || '',
-              '1kg': (sec.querySelector('.sp-1kg') || {}).value || '',
-              '2kg': (sec.querySelector('.sp-2kg') || {}).value || ''
+          const supTypeEl = sec.querySelector('.sup-type-select');
+          const supEl = sec.querySelector('.sup-select');
+          const supTypeVal = supTypeEl ? supTypeEl.value : '';
+          const supVal = supEl ? supEl.value : '';
+          const bp = {
+            '500g': sec.querySelector('.bp-500g').value,
+            '1kg': sec.querySelector('.bp-1kg').value,
+            '2kg': sec.querySelector('.bp-2kg').value,
+          };
+          const sp = {
+            '500g': sec.querySelector('.sp-500g').value,
+            '1kg': sec.querySelector('.sp-1kg').value,
+            '2kg': sec.querySelector('.sp-2kg').value,
+          };
+
+          if (!validationError) {
+            if (!supTypeVal) {
+              validationError = 'Please select a Supplier Type for ' + brand + '.';
+              firstBadHighlightEl = supTypeEl;
+              firstBadScrollEl = sec;
+            } else if (!supVal) {
+              validationError = 'Please select a Supplier for ' + brand + '.';
+              firstBadHighlightEl = supEl;
+              firstBadScrollEl = sec;
             }
+          }
+
+          if (!validationError) {
+            for (var i = 0; i < SKU_SIZES.length; i++) {
+              var sku = SKU_SIZES[i];
+              var err = validateSkuPricePair(customerType, brand, sku, bp[sku], sp[sku], true);
+              if (err) {
+                validationError = err;
+                hasPairPriceErr = true;
+                firstBadScrollEl = sec;
+                break;
+              }
+            }
+            if (!validationError && !hasBrandMinimumValidEntry(customerType, bp, sp)) {
+              validationError = isSupermarketCustomer(customerType)
+                ? 'Please enter at least one selling price (or complete buy & sell pair) for ' + brand + '.'
+                : 'Please enter both Buying and Selling price for at least one SKU of ' + brand + '.';
+              hasPairPriceErr = true;
+              firstBadScrollEl = sec;
+            }
+          }
+
+          brandData[brand] = {
+            supplierName: supVal,
+            supplierType: supTypeVal,
+            buyingPrice: bp,
+            sellingPrice: sp,
           };
         });
 
-        const payload = {
-          submissionId: 'sub-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
-          repName: document.getElementById('repSelect').value,
-          submittedByEmail: submitterEmail,
-          submittedAt: new Date().toISOString(),
-          outletName: outletVal,
-          customerType: custVal,
-          route: routeVal,
-          brandsStocked: brandsStocked,
-          brandData: brandData
-        };
+        if (validationError) {
+          showSubmitValidationError_(validationError, firstBadHighlightEl, firstBadScrollEl, hasPairPriceErr);
+          return;
+        }
 
+        Object.keys(brandData).forEach(function (bKey) {
+          if (brandData[bKey] && brandData[bKey].supplierName) {
+            pushRecentSupplier(brandData[bKey].supplierName);
+          }
+        });
+
+        blurActiveControl_();
         IS_SUBMITTING = true;
         btn.disabled = true;
         btn.textContent = 'Saving...';
         msg.className = 'msg';
 
-        try {
-          await ApiClient.post('submitPriceEntry', payload);
-          IS_SUBMITTING = false;
-          btn.disabled = false;
-          btn.textContent = 'Submit Price Entry';
+        const payload = {
+          submissionId: makeSubmissionId_(),
+          repName: document.getElementById('repSelect').value,
+          submittedByEmail: submitterEmail,
+          submittedAt: new Date().toISOString(),
+          outletName: outletVal,
+          county: getRouteResolvedCounty(),
+          customerType: customerType,
+          route: routeVal,
+          brandsStocked: brandsStocked,
+          brandData: brandData,
+        };
 
-          var log = recordDailyEntry(payload.outletName, payload.route);
-          document.getElementById('outletInput').value = '';
+        function resetFormAfterSubmit() {
+          FORCE_PAIR_FEEDBACK = false;
+          blurActiveControl_();
+          var outletInputEl = document.getElementById('outletInput');
+          if (outletInputEl) outletInputEl.value = '';
+          var custInputEl = document.getElementById('customerTypeSelect');
+          if (custInputEl) custInputEl.value = '';
           SELECTED_BRANDS = [];
+          var brandsBoxEl = document.getElementById('brandsBox');
+          if (brandsBoxEl) brandsBoxEl.classList.remove('open');
+          clearFieldValidationHints_();
           renderBrandsDropdown();
+          updateCustomerTypePriceUi();
           renderBrandSections();
-          msg.textContent = 'Saved: ' + payload.outletName + " · Today's total: " + log.count;
-          msg.className = 'msg ok';
-        } catch (err) {
+          checkDuplicateOutlet();
+        }
+
+        function stageOfflineEntry(item) {
+          var q = getLocalJson(OFFLINE_QUEUE_KEY, []);
+          if (!Array.isArray(q)) q = [];
+          var alreadyQueued = q.some(function (existing) {
+            return existing && existing.submissionId && existing.submissionId === item.submissionId;
+          });
+          if (!alreadyQueued) {
+            q.push(item);
+            return setLocalJson(OFFLINE_QUEUE_KEY, q);
+          }
+          return true;
+        }
+
+        function unstageOfflineEntry(submissionId) {
+          var q = getLocalJson(OFFLINE_QUEUE_KEY, []);
+          if (!Array.isArray(q) || !q.length) return;
+          var next = q.filter(function (existing) {
+            return !(existing && existing.submissionId === submissionId);
+          });
+          if (next.length !== q.length) {
+            setLocalJson(OFFLINE_QUEUE_KEY, next);
+          }
+        }
+
+        var stagedOk = stageOfflineEntry(payload);
+        var submitSettled = false;
+        var submitTimer = setTimeout(function () {
+          handleSubmitFailure(new Error('Connection timed out on slow network.'));
+        }, 28000);
+
+        function handleSubmitFailure(err) {
+          if (submitSettled) return;
+          submitSettled = true;
+          clearTimeout(submitTimer);
           IS_SUBMITTING = false;
           btn.disabled = false;
           btn.textContent = 'Submit Price Entry';
-
-          // Save offline fallback
-          var q = getLocalJson(OFFLINE_QUEUE_KEY, []);
-          q.push(payload);
-          setLocalJson(OFFLINE_QUEUE_KEY, q);
+          var errText = err && err.message ? err.message : String(err || '');
+          if (isValidationErrorMessage_(errText)) {
+            unstageOfflineEntry(payload.submissionId);
+            renderOfflineBar();
+            showSubmitValidationError_(errText, null, null, true);
+            return;
+          }
+          if (!stagedOk) stagedOk = stageOfflineEntry(payload);
           renderOfflineBar();
-
-          msg.textContent = 'Saved offline: ' + (err.message || 'Network error');
+          if (!stagedOk) {
+            msg.textContent = 'Connection failed and device storage is full — please free space and tap Submit again.';
+            msg.className = 'msg err';
+            return;
+          }
+          resetFormAfterSubmit();
+          msg.textContent = errText.indexOf('Server busy') !== -1
+            ? 'Server busy right now — saved "' + payload.outletName + '" on this device. Tap Retry Now shortly.'
+            : 'Weak/no connection — saved "' + payload.outletName + '" offline. Tap Retry Now when online.';
           msg.className = 'msg ok';
         }
+
+        google.script.run
+          .withSuccessHandler(function () {
+            if (submitSettled) return;
+            submitSettled = true;
+            clearTimeout(submitTimer);
+            IS_SUBMITTING = false;
+            btn.disabled = false;
+            btn.textContent = 'Submit Price Entry';
+            unstageOfflineEntry(payload.submissionId);
+            renderOfflineBar();
+            REPORT_DATA = null;
+            REPORT_REP_KEY = '';
+            var log = recordDailyEntry(payload.outletName, payload.route);
+            resetFormAfterSubmit();
+            msg.textContent = 'Saved: ' + payload.outletName + " · Today's total: " + log.count;
+            msg.className = 'msg ok';
+            scheduleReportPrefetch_(600);
+          })
+          .withFailureHandler(handleSubmitFailure)
+          .submitPriceEntry(payload);
       });
 
-      async function flushOfflineQueue() {
+      var IS_FLUSHING_QUEUE = false;
+      function flushOfflineQueue() {
+        if (IS_FLUSHING_QUEUE) return;
         var q = getLocalJson(OFFLINE_QUEUE_KEY, []);
-        if (!q.length) return;
-        var item = q[0];
-        try {
-          await ApiClient.post('submitPriceEntry', item);
-          q.shift();
-          setLocalJson(OFFLINE_QUEUE_KEY, q);
+        if (!Array.isArray(q) || !q.length) {
           renderOfflineBar();
-          flushOfflineQueue();
-        } catch (e) {
-          renderOfflineBar();
+          return;
         }
+        IS_FLUSHING_QUEUE = true;
+        var retryBtn = document.getElementById('offlineRetryBtn');
+        var msg = document.getElementById('statusMsg');
+        if (retryBtn) retryBtn.disabled = true;
+
+        function sendNext(sentCount) {
+          var current = getLocalJson(OFFLINE_QUEUE_KEY, []);
+          if (!Array.isArray(current) || !current.length) {
+            IS_FLUSHING_QUEUE = false;
+            if (retryBtn) retryBtn.disabled = false;
+            renderOfflineBar();
+            if (sentCount > 0 && msg) {
+              var log = getDailyLog();
+              msg.textContent = 'Synced ' + sentCount + ' offline ' + (sentCount === 1 ? 'entry' : 'entries') + " · Today's total: " + log.count;
+              msg.className = 'msg ok';
+            }
+            return;
+          }
+          var item = current[0];
+          var itemSettled = false;
+          var itemTimer = setTimeout(function () {
+            onItemFail(new Error('Timed out while syncing queued entry.'));
+          }, 28000);
+
+          function onItemFail(err) {
+            if (itemSettled) return;
+            itemSettled = true;
+            clearTimeout(itemTimer);
+            var errText = err && err.message ? err.message : String(err || '');
+            if (isValidationErrorMessage_(errText)) {
+              var trimmed = getLocalJson(OFFLINE_QUEUE_KEY, []);
+              if (Array.isArray(trimmed) && trimmed.length) {
+                trimmed.shift();
+                setLocalJson(OFFLINE_QUEUE_KEY, trimmed);
+              }
+              renderOfflineBar();
+              sendNext(sentCount);
+              return;
+            }
+            IS_FLUSHING_QUEUE = false;
+            if (retryBtn) retryBtn.disabled = false;
+            renderOfflineBar();
+            if (msg) {
+              msg.textContent = 'Still offline — queued entries are safely saved on this device.';
+              msg.className = 'msg err';
+            }
+          }
+
+          google.script.run
+            .withSuccessHandler(function () {
+              if (itemSettled) return;
+              itemSettled = true;
+              clearTimeout(itemTimer);
+              REPORT_DATA = null;
+              var latest = getLocalJson(OFFLINE_QUEUE_KEY, []);
+              if (Array.isArray(latest)) {
+                latest = latest.filter(function (x, idx) {
+                  if (item && item.submissionId && x && x.submissionId) {
+                    return x.submissionId !== item.submissionId;
+                  }
+                  return idx !== 0;
+                });
+                setLocalJson(OFFLINE_QUEUE_KEY, latest);
+              }
+              recordDailyEntry(item.outletName, item.route);
+              renderOfflineBar();
+              sendNext(sentCount + 1);
+            })
+            .withFailureHandler(onItemFail)
+            .submitPriceEntry(item);
+        }
+
+        sendNext(0);
       }
 
-      // =========================================================================
-      // SUMMARY REPORT VIA FETCH
-      // =========================================================================
-      let REPORT_DATA = null;
+      var REPORT_DATA = null;
+      var REPORT_REP_KEY = '';
+      var REPORT_LOADING = false;
+      var REPORT_LOADING_REP_KEY = '';
+      var REPORT_REQ_SEQ = 0;
+      var _reportPrefetchTimer = 0;
 
-      function openReportDrawer() {
-        document.getElementById('reportOverlay').classList.add('open');
-        loadSampleReport(false);
+      function getCurrentRepNameForReport() {
+        var el = document.getElementById('repSelect');
+        return el ? String(el.value || '').replace(/\s+/g, ' ').trim() : '';
+      }
+
+      function isReportDrawerOpen_() {
+        var overlay = document.getElementById('reportOverlay');
+        return Boolean(overlay && overlay.classList && overlay.classList.contains('open'));
+      }
+
+      function scheduleReportPrefetch_(delayMs) {
+        if (_reportPrefetchTimer) {
+          clearTimeout(_reportPrefetchTimer);
+          _reportPrefetchTimer = 0;
+        }
+        _reportPrefetchTimer = setTimeout(function () {
+          _reportPrefetchTimer = 0;
+          var currentRep = getCurrentRepNameForReport();
+          var currentRepKey = normSupplierText(currentRep);
+          if (!currentRepKey) return;
+          if (REPORT_DATA && REPORT_REP_KEY === currentRepKey) return;
+          if (REPORT_LOADING && REPORT_LOADING_REP_KEY === currentRepKey) return;
+          loadSampleReport(false, true);
+        }, typeof delayMs === 'number' ? delayMs : 600);
+      }
+
+      function openReportDrawer(evt) {
+        if (evt) {
+          if (typeof evt.preventDefault === 'function') evt.preventDefault();
+          if (typeof evt.stopPropagation === 'function') evt.stopPropagation();
+        }
+        blurActiveControl_();
+        var overlay = document.getElementById('reportOverlay');
+        if (!overlay) return;
+        var currentRep = getCurrentRepNameForReport();
+        var currentRepKey = normSupplierText(currentRep);
+        var scroller = document.getElementById('appScroll');
+        if (scroller) scroller.style.overflowY = 'hidden';
+        var body = document.getElementById('reportBody');
+        if (body) body.scrollTop = 0;
+        overlay.classList.add('open');
+        if (!currentRepKey) {
+          REPORT_DATA = null;
+          REPORT_REP_KEY = '';
+          if (body) body.innerHTML = '<div class="report-empty">Select your name first to view your report.</div>';
+          return;
+        }
+        if (REPORT_DATA && REPORT_REP_KEY === currentRepKey) {
+          renderSampleReport();
+        } else if (REPORT_LOADING && REPORT_LOADING_REP_KEY === currentRepKey) {
+          if (body) body.innerHTML = '<div class="report-empty">Loading your sample summary...</div>';
+        } else {
+          loadSampleReport(false, false);
+        }
       }
 
       function closeReportDrawer() {
-        document.getElementById('reportOverlay').classList.remove('open');
+        var overlay = document.getElementById('reportOverlay');
+        if (overlay) overlay.classList.remove('open');
+        var scroller = document.getElementById('appScroll');
+        if (scroller) scroller.style.overflowY = '';
       }
 
-      async function loadSampleReport(forceRefresh) {
-        const body = document.getElementById('reportBody');
-        const repName = document.getElementById('repSelect').value;
-        if (!repName) {
-          body.innerHTML = '<div class="report-empty">Select your name first.</div>';
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closeReportDrawer();
+      });
+
+      function loadSampleReport(forceRefresh, isSilentPrefetch) {
+        var isForce = Boolean(forceRefresh);
+        var isSilent = Boolean(isSilentPrefetch) && !isReportDrawerOpen_();
+        var currentRep = getCurrentRepNameForReport();
+        var currentRepKey = normSupplierText(currentRep);
+        var body = document.getElementById('reportBody');
+        if (!currentRepKey) {
+          REPORT_DATA = null;
+          REPORT_REP_KEY = '';
+          if (body && !isSilent) body.innerHTML = '<div class="report-empty">Select your name first to view your report.</div>';
           return;
         }
-        body.innerHTML = '<div class="report-empty">Loading report...</div>';
-        try {
-          const data = await ApiClient.get('getCoverage', { rep: repName, force: String(forceRefresh) });
-          REPORT_DATA = data;
-          body.innerHTML = '<div style="padding:16px;"><p>Report loaded successfully for <b>' + escHtml(repName) + '</b>.</p></div>';
-        } catch (err) {
-          body.innerHTML = '<div class="report-err">' + escHtml(err.message || 'Failed to load report') + '</div>';
+        if (!isForce && REPORT_LOADING && REPORT_LOADING_REP_KEY === currentRepKey) {
+          if (body && !isSilent && !REPORT_DATA) {
+            body.innerHTML = '<div class="report-empty">Loading your sample summary...</div>';
+          }
+          return;
+        }
+        var reqSeq = ++REPORT_REQ_SEQ;
+        REPORT_LOADING = true;
+        REPORT_LOADING_REP_KEY = currentRepKey;
+        var refreshBtn = document.getElementById('reportRefreshBtn');
+        if (refreshBtn && !isSilent) refreshBtn.disabled = true;
+        if (body && !isSilent) {
+          body.scrollTop = 0;
+          body.innerHTML = '<div class="report-empty">Loading your sample summary...</div>';
+        }
+        var rptSettled = false;
+        var rptTimer = setTimeout(function () {
+          onReportFail(new Error('Report request timed out. Tap Refresh to try again.'));
+        }, 25000);
+
+        function onReportFail(err) {
+          if (rptSettled || reqSeq !== REPORT_REQ_SEQ) return;
+          rptSettled = true;
+          clearTimeout(rptTimer);
+          REPORT_LOADING = false;
+          REPORT_LOADING_REP_KEY = '';
+          if (refreshBtn) refreshBtn.disabled = false;
+          if (isSilent && !isReportDrawerOpen_()) return;
+          var msg = (err && err.message) ? err.message : 'Unable to load sample report.';
+          var errBody = document.getElementById('reportBody');
+          if (errBody) errBody.innerHTML = '<div class="report-err">' + escHtml(msg) + '</div>';
+        }
+
+        google.script.run
+          .withSuccessHandler(function (data) {
+            if (rptSettled || reqSeq !== REPORT_REQ_SEQ) return;
+            rptSettled = true;
+            clearTimeout(rptTimer);
+            REPORT_LOADING = false;
+            REPORT_LOADING_REP_KEY = '';
+            if (refreshBtn) refreshBtn.disabled = false;
+            if (normSupplierText(getCurrentRepNameForReport()) !== currentRepKey) return;
+            if (!data || typeof data !== 'object') {
+              onReportFail(new Error('No coverage data returned.'));
+              return;
+            }
+            if (data.error) {
+              onReportFail(new Error(data.error));
+              return;
+            }
+            REPORT_DATA = data;
+            REPORT_DATA_VERSION++;
+            REPORT_REP_KEY = currentRepKey;
+            if (isReportDrawerOpen_()) renderSampleReport();
+          })
+          .withFailureHandler(onReportFail)
+          .getSampleCoverageSummary(currentRep, isForce);
+      }
+
+      var REPORT_MODE = 'progress';
+      var ROUTE_CHANNEL_TARGETS = { Wholesale: 5, Retail: 5, Supermarket: 2 };
+      var REPORT_SKU_LIST = ['500g', '1kg', '2kg'];
+
+      function isNyotaBrand_(brandName) {
+        return normSupplierText(brandName) === 'nyota';
+      }
+
+      function isCoreBrand_(brandName) {
+        var b = normSupplierText(brandName);
+        return b === 'kaysalt' || b === 'kensalt';
+      }
+
+      var PROG_ROUTE_FILTER = 'ALL';
+      var PROG_BRAND_FILTER = 'ALL';
+      var PROG_SUP_FILTER = 'ALL';
+      var DIST_TIER_FILTER = 'ALL';
+      var DIST_BRAND_FILTER = 'ALL';
+      var DIST_STATUS_FILTER = 'ALL';
+      var ROUTE_TAB_FILTER = 'ALL';
+      var ROUTE_BRAND_FILTER = 'ALL';
+      var ROUTE_STATUS_FILTER = 'ALL';
+
+      function getPoolTargetsForDist_() {
+        return { Retailer: 5, Wholesaler: 5, Supermarket: 2, total: 12 };
+      }
+
+      function getSampleCountTier(count, target) {
+        if (count <= 0) return 'empty';
+        if (target <= 0) return 'tracked';
+        if (count >= target) return 'met';
+        var halfway = Math.ceil(Math.max(1, target) * 0.5);
+        return count >= halfway ? 'near' : 'low';
+      }
+
+      function clampNonMetTier(tier) {
+        return tier === 'met' ? 'near' : tier;
+      }
+
+      function renderStatusPillHtml(isDone, tier, tip, isProjected) {
+        if (isProjected === false) {
+          return '<span class="rp-pill tracked"' + (tip ? ' title="' + escHtml(tip) + '"' : '') + '>Tracked</span>';
+        }
+        var label = isDone ? 'Done' : 'Pending';
+        var cls = isDone ? 'met' : (tier === 'near' ? 'near' : (tier === 'low' ? 'low' : 'empty'));
+        return '<span class="rp-pill ' + cls + '"' + (tip ? ' title="' + escHtml(tip) + '"' : '') + '>' + label + '</span>';
+      }
+
+      function formatPriceStr_(val) {
+        return (typeof val === 'number' && isFinite(val) && val > 0) ? val.toFixed(0) : '—';
+      }
+
+      function getUnifiedReportBundle_() {
+        var brands = (REPORT_DATA && Array.isArray(REPORT_DATA.brands) && REPORT_DATA.brands.length)
+          ? REPORT_DATA.brands
+          : ['Kaysalt', 'Kensalt', 'Sunsalt', 'Safisalt'];
+        var projectedSet = {};
+        if (REPORT_DATA && Array.isArray(REPORT_DATA.projectedBrands)) {
+          REPORT_DATA.projectedBrands.forEach(function (b) { projectedSet[normSupplierText(b)] = true; });
+        } else {
+          brands.forEach(function (b) { if (isCoreBrand_(b)) projectedSet[normSupplierText(b)] = true; });
+        }
+        return {
+          brands: brands,
+          projectedSet: projectedSet,
+          customersPerRepByBrand: (REPORT_DATA && REPORT_DATA.customersPerRepByBrand) || {},
+          regionalPool: (REPORT_DATA && REPORT_DATA.regionalPool) || null,
+          routeProgress: (REPORT_DATA && REPORT_DATA.routeProgress) || { routes: [], allRoutesSummary: { route: 'All', totalSampled: 0, Wholesale: [], Retail: [], Supermarket: [] } }
+        };
+      }
+
+      function setReportMode(mode) {
+        REPORT_MODE = (mode === 'route' || mode === 'distributor') ? mode : 'progress';
+        var tProg = document.getElementById('reportTabProg');
+        var tDist = document.getElementById('reportTabDist');
+        var tRoute = document.getElementById('reportTabRoute');
+        if (tProg) tProg.classList.toggle('active', REPORT_MODE === 'progress');
+        if (tDist) tDist.classList.toggle('active', REPORT_MODE === 'distributor');
+        if (tRoute) tRoute.classList.toggle('active', REPORT_MODE === 'route');
+        renderSampleReport();
+      }
+
+      function renderSampleReport() {
+        var body = document.getElementById('reportBody');
+        if (!body) return;
+        if (!REPORT_DATA) {
+          body.innerHTML = '<div class="report-empty">Tap Refresh to load summary.</div>';
+          return;
+        }
+
+        var elUpd = document.getElementById('reportUpdatedAt');
+        if (elUpd && REPORT_DATA.generatedAt) {
+          var dt = new Date(REPORT_DATA.generatedAt);
+          elUpd.textContent = isNaN(dt.getTime()) ? '' : ('Updated ' + dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+        }
+
+        var bundle = getUnifiedReportBundle_();
+        if (REPORT_MODE === 'progress') {
+          renderProgressTab(body, bundle);
+        } else if (REPORT_MODE === 'distributor') {
+          renderDistributorTab(body, bundle);
+        } else {
+          renderRouteTab(body, bundle);
         }
       }
 
-      function setReportMode(m) {}
-      function downloadReportCsv() {}
+      function renderProgressTab(body, bundle) {
+        var rp = bundle.routeProgress;
+        var sri = rp.allRoutesSummary;
+        var elCnt = document.getElementById('reportEntryCount');
+        if (elCnt) elCnt.textContent = 'Route: ' + sri.route + ' (' + sri.totalSampled + ')';
+
+        function renderRows(rows) {
+          return (rows || []).map(function (row) {
+            var isProj = row.isProjected !== false;
+            var tier = !isProj ? 'tracked' : (row.isDone ? 'met' : getSampleCountTier(row.sampled, row.target));
+            return '<tr class="row-' + tier + '">' +
+              '<td>' + escHtml(row.brand) + '</td>' +
+              '<td class="mono-ctr"><b>' + row.sampled + '</b>/' + (isProj ? row.target : '—') + '</td>' +
+              '<td class="num">' + formatPriceStr_(row.buy500g) + '</td>' +
+              '<td class="num">' + formatPriceStr_(row.buy1kg) + '</td>' +
+              '<td class="num">' + formatPriceStr_(row.buy2kg) + '</td>' +
+              '<td class="ctr">' + renderStatusPillHtml(row.isDone, tier, '', isProj) + '</td>' +
+            '</tr>';
+          }).join('');
+        }
+
+        function renderTable(title, rows) {
+          return '<section class="rp-card">' +
+            '<div class="rp-card-head"><span class="rp-card-title">' + escHtml(title) + '</span></div>' +
+            '<div class="rp-table-scroll"><table class="rp-tbl">' +
+              '<thead><tr><th>Brand</th><th class="ctr">Sampled</th><th class="num">500g</th><th class="num">1kg</th><th class="num">2kg</th><th class="ctr">Status</th></tr></thead>' +
+              '<tbody>' + renderRows(rows) + '</tbody>' +
+            '</table></div>' +
+          '</section>';
+        }
+
+        body.innerHTML = '<div class="rp-wrap">' +
+          renderTable('Wholesale Channel (Target 5)', sri.Wholesale) +
+          renderTable('Retail Channel (Target 5)', sri.Retail) +
+          renderTable('Supermarket Channel (Target 2)', sri.Supermarket) +
+        '</div>';
+      }
+
+      function renderDistributorTab(body, bundle) {
+        var pool = bundle.regionalPool;
+        var dists = (pool && pool.distributors) || [];
+        var elCnt = document.getElementById('reportEntryCount');
+        if (elCnt) elCnt.textContent = dists.length + ' distributors analyzed';
+
+        if (!dists.length) {
+          body.innerHTML = '<div class="rp-wrap"><div class="report-empty">No distributor data found for your region.</div></div>';
+          return;
+        }
+
+        var cardsHtml = dists.map(function (d) {
+          var rows = (d.brands || []).map(function (b) {
+            var cc = b.categoryCounts || {};
+            var ct = b.categoryTargets || {};
+            var wC = Number(cc.Wholesaler || 0), wT = Number(ct.Wholesaler || 5);
+            var rC = Number(cc.Retailer || 0), rT = Number(ct.Retailer || 5);
+            var sC = Number(cc.Supermarket || 0), sT = Number(ct.Supermarket || 2);
+            var tier = getSampleCountTier(b.pairedTotal, b.targetTotal);
+            return '<tr>' +
+              '<td>' + escHtml(b.brand) + '</td>' +
+              '<td class="mono-ctr">W:' + wC + '/' + wT + '</td>' +
+              '<td class="mono-ctr">R:' + rC + '/' + rT + '</td>' +
+              '<td class="mono-ctr">S:' + sC + '/' + sT + '</td>' +
+              '<td class="num">' + (b.remainingNeeded || 0) + '</td>' +
+              '<td class="ctr">' + renderStatusPillHtml(b.isSignificant, tier, '', b.isProjected) + '</td>' +
+            '</tr>';
+          }).join('');
+
+          return '<section class="rp-card">' +
+            '<div class="rp-card-head"><span class="rp-card-title">' + escHtml(d.supplierName) + '</span><span class="rp-tier-tag">' + escHtml(d.category) + '</span></div>' +
+            '<div class="rp-table-scroll"><table class="rp-tbl">' +
+              '<thead><tr><th>Brand</th><th class="ctr">Wholesale</th><th class="ctr">Retail</th><th class="ctr">Supermarket</th><th class="num">Need</th><th class="ctr">Status</th></tr></thead>' +
+              '<tbody>' + rows + '</tbody>' +
+            '</table></div>' +
+          '</section>';
+        }).join('');
+
+        body.innerHTML = '<div class="rp-wrap">' + cardsHtml + '</div>';
+      }
+
+      function renderRouteTab(body, bundle) {
+        var rp = bundle.routeProgress;
+        var routes = rp.routes || [];
+        var elCnt = document.getElementById('reportEntryCount');
+        if (elCnt) elCnt.textContent = routes.length + ' assigned routes';
+
+        if (!routes.length) {
+          body.innerHTML = '<div class="rp-wrap"><div class="report-empty">No route coverage found yet.</div></div>';
+          return;
+        }
+
+        var html = routes.map(function (rt) {
+          return '<section class="rp-card">' +
+            '<div class="rp-card-head is-route"><span class="rp-card-title">' + escHtml(rt.route) + '</span><span class="rp-tier-tag">' + rt.totalSampled + ' entries</span></div>' +
+          '</section>';
+        }).join('');
+
+        body.innerHTML = '<div class="rp-wrap">' + html + '</div>';
+      }
+
+      function downloadReportCsv() {
+        if (!REPORT_DATA) return;
+        var bundle = getUnifiedReportBundle_();
+        var lines = [['Type', 'Route/Supplier', 'Brand', 'Sampled', 'Target', 'Needed', 'Status']];
+        (bundle.routeProgress.allRoutesSummary.Wholesale || []).forEach(function (r) {
+          lines.push(['Wholesale', 'All', r.brand, r.sampled, r.target, r.needed, r.isDone ? 'Done' : 'Pending']);
+        });
+        var csvStr = lines.map(function (row) { return row.join(','); }).join('\r\n');
+        var blob = new Blob([csvStr], { type: 'text/csv;charset=utf-8;' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'fieldprice-report.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
 
       function escHtml(str) {
         return String(str == null ? '' : str)
@@ -1674,18 +2897,18 @@
           .replace(/'/g, '&#39;');
       }
 
-      // Bootstrap app
+      // Initialize form with fallback config, then silently refresh live config from Google Sheets
       initForm(EMBEDDED_CONFIG, false);
 
-      // Async live config sync via fetch
-      setTimeout(async function () {
-        try {
-          const live = await ApiClient.get('getConfig');
-          if (live && live.brands) initForm(live, true);
-        } catch (e) {
-          console.warn('Working in offline/embedded config mode:', e);
-        }
-      }, 100);
+      setTimeout(function () {
+        if (navigator.onLine !== false) flushOfflineQueue();
+        google.script.run.withSuccessHandler(function (liveConfig) {
+          if (liveConfig && JSON.stringify(liveConfig) !== JSON.stringify(CONFIG)) {
+            initForm(liveConfig, true);
+          }
+          scheduleReportPrefetch_(350);
+        }).getFormConfig();
+      }, 50);
     </script>
   </body>
 </html>
