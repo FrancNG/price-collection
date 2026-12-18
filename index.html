@@ -1262,6 +1262,64 @@
         color: #64748b;
         font-variant-numeric: tabular-nums;
       }
+      .wa-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 1200;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        background: rgba(15, 23, 42, 0.55);
+        padding: 14px;
+      }
+      .wa-overlay.open {
+        display: flex;
+      }
+      .wa-modal {
+        width: 100%;
+        max-width: 420px;
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 20px 35px rgba(15, 23, 42, 0.25);
+      }
+      .wa-head {
+        background: #134e4a;
+        color: #ffffff;
+        padding: 10px 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .wa-title {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .wa-body {
+        padding: 12px 14px;
+      }
+      .wa-textarea {
+        width: 100%;
+        height: 190px;
+        box-sizing: border-box;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        background: #f8fafc;
+        padding: 9px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 11px;
+        color: #0f172a;
+        resize: none;
+      }
+      .wa-actions {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+        margin-top: 10px;
+      }
     </style>
   </head>
   <body>
@@ -1364,6 +1422,7 @@
           <div class="report-actions">
             <button id="reportRefreshBtn" type="button" class="report-btn" onclick="loadSampleReport(true)">Refresh</button>
             <button id="reportCsvBtn" type="button" class="report-btn" onclick="downloadReportCsv()">CSV</button>
+            <button id="reportWaBtn" type="button" class="report-btn" onclick="openWhatsAppSummaryModal()">WhatsApp</button>
             <button type="button" class="report-btn report-close" aria-label="Close summary report" onclick="closeReportDrawer()">&times;</button>
           </div>
         </div>
@@ -1381,6 +1440,23 @@
         <div class="report-foot">
           <span id="reportEntryCount">0 entries scanned</span>
           <span id="reportUpdatedAt"></span>
+        </div>
+      </div>
+    </div>
+
+    <div id="waOverlay" class="wa-overlay" role="dialog" aria-modal="true" aria-labelledby="waTitle" onclick="if (event.target === this) closeWhatsAppSummaryModal();">
+      <div class="wa-modal">
+        <div class="wa-head">
+          <h3 id="waTitle" class="wa-title">WhatsApp Progress Summary</h3>
+          <button type="button" class="report-btn report-close" aria-label="Close WhatsApp summary" onclick="closeWhatsAppSummaryModal()">&times;</button>
+        </div>
+        <div class="wa-body">
+          <p style="margin:0 0 8px;font-size:11.5px;color:#475569;">Preview of the summary message ready to share via WhatsApp:</p>
+          <textarea id="waSummaryText" class="wa-textarea" readonly></textarea>
+          <div class="wa-actions">
+            <button type="button" class="report-btn" style="background:#ffffff;color:#334155;border-color:#cbd5e1;" onclick="closeWhatsAppSummaryModal()">Close</button>
+            <button id="waCopyBtn" type="button" class="report-btn" style="background:#0f766e;color:#ffffff;border-color:#0f766e;" onclick="copyWhatsAppSummary()">Copy Summary</button>
+          </div>
         </div>
       </div>
     </div>
@@ -1497,13 +1573,22 @@
         return rep ? (rep.region || '') : '';
       }
 
+      function regionsMatchForSupervisionClient_(rssRegion, repRegion) {
+        var rssN = String(rssRegion || '').trim().toLowerCase();
+        var repN = String(repRegion || '').trim().toLowerCase();
+        if (!rssN || !repN) return false;
+        if (rssN === repN) return true;
+        if (rssN === 'south rift' && repN.indexOf('south rift') === 0) return true;
+        if (repN === 'south rift' && rssN.indexOf('south rift') === 0) return true;
+        return false;
+      }
+
       function getSupervisedReps(person) {
         if (!person || normalizeRole(person.role) !== 'RSS') return [person];
         var pr = String(person.region || '').trim().toLowerCase();
         var exact = CONFIG.reps.filter(function (r) {
           if (r.name === person.name || normalizeRole(r.role) !== 'RSR') return false;
-          var rr = String(r.region || '').trim().toLowerCase();
-          return rr === pr || (pr === 'south rift' && rr.indexOf('south rift') === 0);
+          return regionsMatchForSupervisionClient_(pr, r.region);
         });
         if (exact.length) return exact;
         if (pr.indexOf('south rift') === 0) {
@@ -1523,7 +1608,7 @@
       var DAILY_LOG_KEY = 'fieldprice_daily_log_v1';
       var OFFLINE_QUEUE_KEY = 'fieldprice_offline_queue_v1';
       var SAVED_API_URL_KEY = 'fieldprice_apps_script_url_v1';
-      var DEFAULT_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzZUg7EaBfVYgMj96arii247639ICRPCghb6xMM_KmGtP8zRrnLtwyyvY-TpmWLT9bU3Q/exec";
+      var DEFAULT_APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxjIePm71-s0CHy41-uGg2T-nZmCEyx9EcA3JaQVGTeXvVZmEwzn2QgK-8OdldvkbFHew/exec";
       var EDITING_API_URL = false;
       var APPS_SCRIPT_EXEC_RE = /^https:\/\/script\.google\.com\/macros(?:\/u\/\d+)?\/s\/([A-Za-z0-9_-]+)\/exec$/;
 
@@ -2063,7 +2148,7 @@
         }
       }
 
-      const EMBEDDED_CONFIG = {"brands":["Kaysalt","Kensalt","Sunsalt","Safisalt"],"customerTypes":["Retailer","Wholesaler","Supermarket/Minimart"],"reps":[{"id":"rep-1","name":"Caroline Kiilu","role":"RSR","region":"Nairobi","routes":["Bisil/Ngatatoek","Daystar /Kinanie /Devki","Isinya/Kisaju","Kajiado","Kimalat/Korompoi/Yukos","Kiserian","Kitengela","Machakos Junction","Mlolongo-Athiriver"]},{"id":"rep-2","name":"Emmanuel Lemayian","role":"RSR","region":"Nairobi","routes":["Eastleigh","Gikomba","Kasarani","Embakasi","Kangemi","Kawangware"]},{"id":"rep-3","name":"Erick Otieno","role":"RSR","region":"Nairobi","routes":["Githurai","Ruiru","Kahawa West","Thika Road","Juja"]},{"id":"rep-rss-nairobi","name":"Peter Mwangi","role":"RSS","region":"Nairobi","routes":[]},{"id":"rep-4","name":"Grace Wanjiku","role":"RSR","region":"Central","routes":["Nyeri Town","Karatina","Kerugoya","Sagana","Kenol","Murang'a Town"]},{"id":"rep-rss-central","name":"James Kamau","role":"RSS","region":"Central","routes":[]},{"id":"rep-5","name":"Everlne Mutune","role":"RSR","region":"Coast","routes":["Kongowea","Changamwe","Likoni","Mtwapa","Malindi","Ukunda","Voi"]},{"id":"rep-6","name":"Lawrence Ombati","role":"RSR","region":"North Rift","routes":["Eldoret West","Langas","Kitale","Kapsabet","Iten"]},{"id":"rep-7","name":"Edmond Tobiko","role":"RSR","region":"South Rift 1","routes":["Nakuru CBD","Naivasha","Gilgil","Narok"]},{"id":"rep-8","name":"Florence Akoth","role":"RSR","region":"South Rift 2","routes":["Kericho Town","Bomet","Sotik","Litein"]},{"id":"rep-rss-sr1","name":"Robert Opande","role":"RSS","region":"South Rift 1","routes":[]},{"id":"rep-9","name":"Faith Ochieng","role":"RSR","region":"Nyanza","routes":["Kondele","Kibuye","Kisii CBD","Homa Bay","Migori","Bondo"]},{"id":"rep-10","name":"David Wekesa","role":"RSR","region":"Western","routes":["Kakamega CBD","Bungoma","Webuye","Mbale","Busia Border"]},{"id":"rep-11","name":"Esther Mutua","role":"RSR","region":"Eastern","routes":["Machakos Town","Mlolongo","Kitui","Wote","Embu Town","Meru Makutano"]},{"id":"rep-12","name":"Abdi Mohamed","role":"RSR","region":"North Eastern","routes":["Garissa Town","Madogo","Wajir CBD","Mandera Town"]}],"suppliers":[{"id":"sup-1","name":"Sam West Distributors","category":"Distributor","region":"Central","counties":["Kiambu","Murang'a","Kirinyaga"],"brands":["Kaysalt","Kensalt","Sunsalt","Safisalt"]},{"id":"sup-2","name":"Sema Distributors","category":"Distributor","region":"Central","counties":["Kiambu","Nyeri","Nyandarua"],"brands":["Kaysalt","Kensalt","Sunsalt","Safisalt"]},{"id":"sup-3","name":"Dakam Chuka","category":"Sub-Distributor","region":"Central","counties":["Embu","Tharaka-Nithi"],"brands":["Kaysalt","Kensalt","Sunsalt"]},{"id":"sup-4","name":"Gambi Chuka","category":"Sub-Distributor","region":"Central","counties":["Embu","Isiolo","Meru"],"brands":["Kaysalt","Kensalt","Sunsalt"]},{"id":"sup-5","name":"Metro Salt & Grain Distributors","category":"Distributor","region":"Nairobi","counties":["Nairobi"],"brands":["Kaysalt","Kensalt","Sunsalt","Safisalt"]},{"id":"sup-6","name":"Eastlands Supply Hub","category":"Sub-Distributor","region":"Nairobi","counties":["Nairobi"],"brands":["Kaysalt","Kensalt","Sunsalt","Safisalt"]},{"id":"sup-7","name":"Pwani Coastal Distributors","category":"Distributor","region":"Coast","counties":["Mombasa","Kwale","Kilifi","Taita-Taveta"],"brands":["Kaysalt","Kensalt","Sunsalt","Safisalt"]},{"id":"sup-8","name":"Mtwapa Creek Sub-Distributors","category":"Sub-Distributor","region":"Coast","counties":["Kilifi","Mombasa","Lamu","Tana River"],"brands":["Kaysalt","Kensalt","Sunsalt"]},{"id":"sup-9","name":"Rift Valley FMCG Distributors","category":"Distributor","region":"South Rift","counties":["Nakuru","Kericho","Bomet","Kajiado","Narok","Laikipia"],"brands":["Kaysalt","Kensalt","Sunsalt","Safisalt"]},{"id":"sup-9b","name":"Nakuru Central Distributors","category":"Distributor","region":"South Rift","counties":["Nakuru"],"brands":["Kaysalt","Kensalt","Sunsalt","Safisalt"]},{"id":"sup-9c","name":"Highland Kericho Sub-Distributors","category":"Sub-Distributor","region":"South Rift","counties":["Kericho"],"brands":["Kaysalt","Kensalt","Sunsalt"]},{"id":"sup-10","name":"North Rift Sub-Distributors","category":"Sub-Distributor","region":"North Rift","counties":["Uasin Gishu","Trans Nzoia","Nandi","Elgeyo-Marakwet","Turkana","West Pokot","Baringo","Samburu"],"brands":["Kaysalt","Kensalt","Sunsalt"]},{"id":"sup-10b","name":"Eldoret Grain Distributors","category":"Distributor","region":"North Rift","counties":["Uasin Gishu","Trans Nzoia","Nandi","Baringo"],"brands":["Kaysalt","Kensalt","Sunsalt","Safisalt"]},{"id":"sup-11","name":"Lake Basin Distributors","category":"Distributor","region":"Nyanza","counties":["Kisumu","Siaya","Homa Bay","Migori","Kisii","Nyamira"],"brands":["Kaysalt","Kensalt","Sunsalt"]},{"id":"sup-12","name":"Kisii Highland Sub-Distributors","category":"Sub-Distributor","region":"Nyanza","counties":["Kisii","Nyamira","Migori"],"brands":["Kaysalt","Sunsalt"]},{"id":"sup-13","name":"Western Frontier Distributors","category":"Distributor","region":"Western","counties":["Kakamega","Bungoma","Busia","Vihiga"],"brands":["Kaysalt","Kensalt","Sunsalt"]},{"id":"sup-14","name":"Bungoma Border Sub-Distributors","category":"Sub-Distributor","region":"Western","counties":["Bungoma","Busia"],"brands":["Kaysalt","Kensalt","Sunsalt"]},{"id":"sup-15","name":"Athi & Eastern Distributors","category":"Distributor","region":"Eastern","counties":["Machakos","Makueni","Kitui","Embu","Meru","Tharaka-Nithi","Isiolo","Marsabit"],"brands":["Kaysalt","Kensalt","Sunsalt"]},{"id":"sup-16","name":"Meru Central Sub-Distributors","category":"Sub-Distributor","region":"Eastern","counties":["Meru","Tharaka-Nithi","Embu","Isiolo"],"brands":["Kaysalt","Kensalt","Sunsalt"]},{"id":"sup-17","name":"Frontier Wholesale Distributors","category":"Distributor","region":"North Eastern","counties":["Garissa","Wajir","Mandera"],"brands":["Kaysalt","Kensalt","Sunsalt"]},{"id":"sup-18","name":"Garissa Sub-Depot Traders","category":"Sub-Distributor","region":"North Eastern","counties":["Garissa","Wajir"],"brands":["Kaysalt","Kensalt"]}],"routeCounties":{}};
+      const EMBEDDED_CONFIG = {"brands":["Kaysalt","Kensalt","Sunsalt","Safisalt"],"customerTypes":["Retailer","Wholesaler","Supermarket/Minimart"],"reps":[{"id":"lookup-rep-0","name":"Everylne Mutune","role":"RSR","region":"Coast","routes":["Tudor / Majengo","Mtwapa","Miritini / Jomvu","Likoni","Bondeni","Kong'Owea","Kwale","Magongo","Voi Mwatate","Voi Wundanyi","Shanzu","Bamburi","Samburu"]},{"id":"lookup-rep-1","name":"Caroline Kiilu","role":"RSR","region":"Nairobi","routes":["Bisil/Ngatatoek","Daystar /Kinanie /Devki","Isinya/Kisaju","Kajiado","Kimalat/Korompoi/Yukos","Kiserian","Kitengela","Machakos Junction","Mlolongo-Athiriver","Namanga/Maili Tisa","Ngong’","Rongai"]},{"id":"lookup-rep-2","name":"Emmanuel Lemayian","role":"RSR","region":"Nairobi","routes":["Gatundu","Githurai 44","Githurai 45","Juja/Juja Farm","Kahawa Wendani/Kahawa West","Kasarani-Mwiki","Kenol/Kabati","Kihunguro/Bypass/Kamakis","Makongeni/Kiganjo","Malaa/Joska/Kamulu","Mwihoko","Ruai-Choka-Njiru","Ruiru-Prison","Tala","Thika/Jomoko","Witeithie","Zimmerman-Marurui"]},{"id":"lookup-rep-3","name":"Erick Otieno","role":"RSR","region":"Nairobi","routes":["Dagoreti-Ndunyu-Kabiria","Githunguri-Kagwe-Ikinu-Githiga","Kawangware-Wanye","Kiambu-Kirigiti-Ndumberi","Kibra-Lang’Ata","Kikuyu-Gitaru-Regen-Muthiga","Limuru-Kabuku-Kimende","Mwimto-Wangige-Gachie","Nairobi West/ South C/South B","Parklands-Westlands","Ruaka-Banana-Muchatha","Thogoto-Gikambura","Uthiru-Kinoo-87-Kangemi"]},{"id":"lookup-rep-4","name":"Lawrence Ombati","role":"RSR","region":"North Rift","routes":["Bendera","Chepareria","Kabichibichi","Kacheliba","Kishaunet","Mailisaba/Kipsaina","Makutano","Orolwo","Ortum","Sigor - Lomut","Kainuk / Kambi Karaya","Lodwar"]},{"id":"lookup-rep-5","name":"Steve Kiiru","role":"RSR","region":"North Rift","routes":["Chepterit/ Mosoriot/ Baraton","Cheptiret/ Ngeria/ Burnt","Kapsabet/ Kamobo","Kapsasur,Kapkangani,Chepsonoi","Kapseret / Mlango","Kesses/Moi University/Chebarus","Kipkorgot/Naiberi/Flax","Lessos/Himaki/ Chebarbar","Namgoi/ Nandihill/ Kaptumo","Ndalati/ Seilia"]},{"id":"lookup-rep-6","name":"Edmond Tobiko","role":"RSR","region":"South Rift 1","routes":["Brooke/ Chepsion","Kapsoit/ Kiptere","Kapsuser/ Jeriko/ Premier","Kericho Cbd","⁠Kipsitet","Kuresoi","Londiani/ Centre","Mau Summit","Molo/Kibunja","Salgaa/Rongai","Sigowet/Roret","Total Junction"]},{"id":"lookup-rep-7","name":"Florence Akoth","role":"RSR","region":"South Rift 2","routes":["Egerton/Njoro/Elburgon","Industrial Area/Kiamunyi/Mercy Njeri","Kabachia/58/Free Area/Pipeline","Kabarak/Kampi Ya Moto/Mogotio","Kaptembwa/Shabab/Langa Langa","Kikopey/Gilgil","Lanet/Umoja/Dundori","Mawanga/Maili Sita-Bahati/Wanyororo B","Nakuru Cbd","Subukia/Nyahururu","Naivasha","Keringet/Olenguruone"]},{"id":"lookup-rep-8","name":"Robert Opande","role":"RSR","region":"South Rift 2","routes":["Eorkule/ Ntulele","Ewaso Nyiro/ Nkoilale","Nairekia Enkare/ Duka Moja/ Suswa","Narok Cbd","Ngoswani","Ololulunga","Rotian","Tipis-Mau Narok","Maai Mahiu"]},{"id":"lookup-rep-9","name":"Caleb Bore","role":"RSS","region":"South Rift 1","routes":["Bomet Cbd","Kapkatet/ Litein/","Kapkuen/ Chebole/ Sachangwani/ Kamureto","Mulot/ Longisa/ Chemaner/Kembu","Silibwet/Mogogosiek","Siongiroi","Sotik/ Kaplong"]},{"id":"lookup-rep-10","name":"Chadwick Changamwe","role":"RSS","region":"North Rift","routes":["Eldoret Cbd","Eldoret Poly / Langas","Huruma","Juakali/Kamagut","Kapsoya","Kimumu/ Iten","Maili-Tisa/ Turbo/ Kipkarren","Mailinne/ Baharini/ Soy","Moiben","West/ Mwanzo/ Bondeni"]},{"id":"lookup-rep-11","name":"Elijah Amani","role":"RSS","region":"Western","routes":[]},{"id":"lookup-rep-12","name":"Fidelis Musila","role":"RSS","region":"Eastern","routes":[]},{"id":"lookup-rep-13","name":"Flora Kanana","role":"RSS","region":"Central","routes":[]},{"id":"lookup-rep-14","name":"John Elima","role":"RSS","region":"South Rift 2","routes":[]},{"id":"lookup-rep-15","name":"Mavine Simbiro","role":"RSS","region":"Nairobi","routes":["Buruburu-Donholm","Dandora","Eastleigh","Jogoo Rd","Kariobangi","Kayole","Kayole Junction-Saika","Komarock/Saika","Kwa Reuben,Kwa Njenga","Kware-Imara Daima","Lucky Summer-Baba Dogo-Ngomongo","Mathare -Huruma","Pangani-Mlango-Ngara","Pipeline","Ruai-Choka-Njiru","Umoja","Utawala"]},{"id":"lookup-rep-16","name":"Susan Ouma","role":"RSS","region":"Nyanza","routes":[]}],"suppliers":[{"id":"lookup-sup-0","name":"Dakam Chuka","category":"Sub-Distributor","region":"Central","counties":[],"brands":["Kaysalt","Kensalt","Sunsalt"]},{"id":"lookup-sup-1","name":"Gambi Chuka","category":"Sub-Distributor","region":"Central","counties":[],"brands":["Kaysalt","Kensalt","Sunsalt"]},{"id":"lookup-sup-2","name":"Jumbo Chuka","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-3","name":"Summer Embu","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-4","name":"Altowba General Store","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-5","name":"Junbu Junior Limited","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-6","name":"Abc Karatina","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-7","name":"Wama Karatina","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-8","name":"V P P Shah Kirinyaga","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-9","name":"Jumstek Enterprises Limited","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-10","name":"Central Kiriaini","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-11","name":"Hema Stores","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-12","name":"Summer Distributors Meru","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-13","name":"Shreerang","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-14","name":"Mt Kenya Meru","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-15","name":"Magunas Muranga","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-16","name":"Mutuati Kamukunji","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-17","name":"V P P Shah Mwea","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-18","name":"Kugeria Nanyuki","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-19","name":"Summer Nyeri","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-20","name":"United Runyenjes","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-21","name":"Magunas Makutano","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-22","name":"Dotcom Ugweri","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-23","name":"Gilanis Nyeri","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-24","name":"Magunas Kirinyaga","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-25","name":"Magunas Meru","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-26","name":"Promize Nyeri","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-27","name":"Munesh","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-28","name":"Murata","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-29","name":"Wandinda","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-30","name":"Focus","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-31","name":"Linco Stores","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-32","name":"Rapho","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-33","name":"Wa Carol","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-34","name":"Mac Steve","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-35","name":"Jamii","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-36","name":"Kapalo","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-37","name":"Kamaku","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-38","name":"Warimi","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-39","name":"Bidii","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-40","name":"Cumulus","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-41","name":"Jikaze","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-42","name":"Cozras Enterprises Limited","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-43","name":"Harekrishna","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-44","name":"Henry Mati Mujuri","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-45","name":"Huruma","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-46","name":"Jedito","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-47","name":"Laare Kamukunji","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-48","name":"Rashma Stores Ltd","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-49","name":"Shukran Food Stores","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-50","name":"V P P Shah Meru","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-51","name":"Watiri","category":"Sub-Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-52","name":"Kanini Haraka Maua","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-53","name":"Kanini Haraka Meru","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-54","name":"Kanini Haraka Karatina","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-55","name":"Kanini Haraka Embu","category":"Distributor","region":"Central","counties":[],"brands":[]},{"id":"lookup-sup-56","name":"Bansi Kisumu","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-57","name":"Bansi Migori","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-58","name":"Chebaibai Kisumu","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-59","name":"Damasa Foodstaffs Limited","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-60","name":"Gilanis Kisii","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-61","name":"Gilanis Kisumu","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-62","name":"Gilanis Migori","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-63","name":"Gusii Matt","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-64","name":"Kailashnath Enterprises Ltd","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-65","name":"Kajamalanga General Stores","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-66","name":"Kanyauyoma Traders","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-67","name":"Kisii Discount Store Limited","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-68","name":"Labh Wholesale Ltd","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-69","name":"Lesphine Enterprises","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-70","name":"Ouru Super Stores Limited","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-71","name":"Pramukh Homabay","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-72","name":"Pramukh Kisumu","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-73","name":"Ray Stores Homabay","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-74","name":"Scooby Enterprises","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-75","name":"Shreeji Kisumu","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-76","name":"Shreeji Migori","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-77","name":"Such Enterprises","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-78","name":"Sujata Enterprises Limited","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-79","name":"Tridah Wholesalers Ltd","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-80","name":"Zurikart Traders","category":"Distributor","region":"Nyanza","counties":[],"brands":[]},{"id":"lookup-sup-81","name":"Beko Distributors","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-82","name":"Ben Traders","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-83","name":"Chebaibai Traders Limited","category":"Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-84","name":"Cheruiyot Wholesalers","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-85","name":"Domtila Wholesalers","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-86","name":"Hellro Stores","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-87","name":"Ilani Wholesalers","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-88","name":"Jannagele Wholesalers","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-89","name":"Jerem Wholesalers","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-90","name":"Jinal Wholesalers Limited","category":"Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-91","name":"Joseph Mutai Wholesalers","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-92","name":"K-Matt Distributors","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-93","name":"Kapko Wholesalers Ltd","category":"Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-94","name":"Kaplomboi Wholesaler","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-95","name":"Ken Center","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-96","name":"Ken Shoppers Wholesalers","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-97","name":"Kericho Wholesalers","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-98","name":"Keti Matt Wholesalers","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-99","name":"Khailas Wholesalers","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-100","name":"Kinsco Traders","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-101","name":"Kipchimatt Enterprises  Kapsoit","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-102","name":"Kipchimatt Wholesalers","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-103","name":"Manali Distributors","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-104","name":"Ndanai Rahisi","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-105","name":"Nemeka Enterprises","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-106","name":"Oldany Wholesalers","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-107","name":"Parsons Wholesalers","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-108","name":"Ray Stores Kericho","category":"Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-109","name":"Samchir Enterprises","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-110","name":"Sotik Central Stores Limited","category":"Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-111","name":"Bansi Nakuru","category":"Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-112","name":"Bargain Express Traders Limited","category":"Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-113","name":"Corner Store Molo Limited","category":"Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-114","name":"Dilpa Limited","category":"Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-115","name":"Gilanis Nakuru","category":"Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-116","name":"Jaykay Enterprises Ltd.","category":"Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-117","name":"Jomaki","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-118","name":"Kandaz Wholesale","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-119","name":"Magunas Nakuru","category":"Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-120","name":"Mike Power Wholesalers Limited","category":"Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-121","name":"Oloonkiya Wholesalers","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-122","name":"Wa Elvis Wholesaler","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-123","name":"Kanini Haraka Narok","category":"Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-124","name":"Kanini Haraka Nakuru","category":"Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-125","name":"Kanini Haraka Naivasha","category":"Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-126","name":"Topline Narok","category":"Sub-Distributor","region":"South Rift","counties":[],"brands":[]},{"id":"lookup-sup-127","name":"Adan Ali Adan","category":"Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-128","name":"Aditya Wholesalers Limited","category":"Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-129","name":"Amor Alpha Shop","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-130","name":"Ansh Enterprises","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-131","name":"Aryan Distributor","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-132","name":"Bidii Traders","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-133","name":"Cairo Mart Wholesalers","category":"Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-134","name":"Centre Wholesalers","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-135","name":"Dacl Wholesale","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-136","name":"Dashama Wholesale","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-137","name":"Discount Supermarket Wholesalers","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-138","name":"Frankmart Supermarket & Wholesale","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-139","name":"Highmart Wholesalers","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-140","name":"Hope Traders","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-141","name":"Hoyoo Mart Wholesalers","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-142","name":"Ibrahim Mohamed Bulle","category":"Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-143","name":"Jarosa Traders","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-144","name":"Jay Maruti Traders","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-145","name":"Jay Swaminarayan","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-146","name":"Kaval Enterprises","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-147","name":"Khetia Drapers Bungoma","category":"Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-148","name":"Khetia Drapers Kakamega","category":"Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-149","name":"Lesphine Investments Busia","category":"Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-150","name":"Mahadev Drapers Limited","category":"Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-151","name":"Maisha Mart Wholesalers","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-152","name":"Mohan Naran","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-153","name":"New Adatia Wholesalers","category":"Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-154","name":"New Khamulati Traders","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-155","name":"Nidhi Distributors","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-156","name":"Okochi Traders","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-157","name":"Orio Wholesalers","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-158","name":"Pramukh Distributor","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-159","name":"Radhe Patel Wholesale","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-160","name":"Roibu Drapers Distributors","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-161","name":"Ronak Agrovet Limited","category":"Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-162","name":"Satt Swami Wholesalers And Retailer","category":"Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-163","name":"Shajanand Enterprises","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-164","name":"Shop N Save Supermarket Wholesalers","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-165","name":"Tawakal Stores","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-166","name":"Yako Wholesaler","category":"Sub-Distributor","region":"Western","counties":[],"brands":[]},{"id":"lookup-sup-167","name":"Amos Kitonga","category":"Distributor","region":"Eastern","counties":[],"brands":[]},{"id":"lookup-sup-168","name":"Bus Bul Trading Co. Limited","category":"Distributor","region":"Eastern","counties":[],"brands":[]},{"id":"lookup-sup-169","name":"Happy Desire Store","category":"Distributor","region":"Eastern","counties":[],"brands":[]},{"id":"lookup-sup-170","name":"Kilwa Agencies Limited","category":"Distributor","region":"Eastern","counties":[],"brands":[]},{"id":"lookup-sup-171","name":"Magunas Kitui","category":"Distributor","region":"Eastern","counties":[],"brands":[]},{"id":"lookup-sup-172","name":"Malonza Albanus Kyalo","category":"Distributor","region":"Eastern","counties":[],"brands":[]},{"id":"lookup-sup-173","name":"Mt Kenya Machakos","category":"Distributor","region":"Eastern","counties":[],"brands":[]},{"id":"lookup-sup-174","name":"Mt Kenya Mwingi","category":"Distributor","region":"Eastern","counties":[],"brands":[]},{"id":"lookup-sup-175","name":"Sasa Wholesalers Limited","category":"Distributor","region":"Eastern","counties":[],"brands":[]},{"id":"lookup-sup-176","name":"Sixtus Mzalendo Wholesalers","category":"Distributor","region":"Eastern","counties":[],"brands":[]},{"id":"lookup-sup-177","name":"Summer Millers","category":"Distributor","region":"Eastern","counties":[],"brands":[]},{"id":"lookup-sup-178","name":"Gachanja","category":"Distributor","region":"Eastern","counties":[],"brands":[]},{"id":"lookup-sup-179","name":"Ahlan Wholesalers Limited","category":"Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-180","name":"Alfazan Distributors","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-181","name":"Alkins Distributor","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-182","name":"Bei Bora","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-183","name":"Best Size Wholesalers","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-184","name":"Better Deal","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-185","name":"Better Deal Wholesalers Limited","category":"Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-186","name":"Capital Store","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-187","name":"Daily Needs","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-188","name":"Diligent Supplies Ltd","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-189","name":"Early Chopper Wholesalers","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-190","name":"Fourways Kitengela","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-191","name":"Fourways Uplands","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-192","name":"Gawanji Distributors Ltd","category":"Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-193","name":"Gilanis Sigona","category":"Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-194","name":"Gitari Stores","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-195","name":"I&G Distributors","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-196","name":"Jumra Distributors","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-197","name":"Junior Mini Store","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-198","name":"Kamal Distributors Ltd","category":"Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-199","name":"Kamirithu Stores","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-200","name":"Khetia Drapers Ruiru","category":"Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-201","name":"Kimusho Distributor","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-202","name":"Lukman Wholesalers Limited","category":"Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-203","name":"Madina Wholesalers","category":"Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-204","name":"Magunas Babadogo","category":"Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-205","name":"Mosbet Distributor","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-206","name":"Mt Kenya Mlolongo","category":"Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-207","name":"Nguku Distributors","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-208","name":"Omega Distributors","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-209","name":"Oyake Distributor","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-210","name":"Pabari Energy Limited","category":"Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-211","name":"Rcm Enterprise","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-212","name":"Remaken Distributors Ltd","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-213","name":"Salama Two Wholesalers Limited","category":"Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-214","name":"Sam West Distributors Ltd","category":"Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-215","name":"Sema Distributors Limited","category":"Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-216","name":"Senza Distributor Mlolongo","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-217","name":"Senza Distributor Pipeline","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-218","name":"Sk Nafaka Commodities","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-219","name":"Summer Africa Ltd","category":"Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-220","name":"Summer Millers","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-221","name":"Takbir Distributor","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-222","name":"Tender Store","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-223","name":"Topline Limuru","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-224","name":"Umiya Distributors","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-225","name":"V-Man Distributors","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-226","name":"Veew Distributors","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-227","name":"Victual Distributors","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-228","name":"Walala Wholesalers","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-229","name":"Zaruq Distributor","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-230","name":"Zaruq Store Limited","category":"Sub-Distributor","region":"Nairobi","counties":[],"brands":[]},{"id":"lookup-sup-231","name":"Adan Muhammad Traders","category":"Sub-Distributor","region":"North Rift","counties":[],"brands":[]},{"id":"lookup-sup-232","name":"Amritlal","category":"Sub-Distributor","region":"North Rift","counties":[],"brands":[]},{"id":"lookup-sup-233","name":"Bare Travel Agency Limited","category":"Distributor","region":"North Rift","counties":[],"brands":[]},{"id":"lookup-sup-234","name":"Chemelil Wholesalers & Distributor","category":"Sub-Distributor","region":"North Rift","counties":[],"brands":[]},{"id":"lookup-sup-235","name":"Cherangani Hills Ltd","category":"Distributor","region":"North Rift","counties":[],"brands":[]},{"id":"lookup-sup-236","name":"Danmercy Traders","category":"Distributor","region":"North Rift","counties":[],"brands":[]},{"id":"lookup-sup-237","name":"Dubai Gabkey Traders Limited","category":"Distributor","region":"North Rift","counties":[],"brands":[]},{"id":"lookup-sup-238","name":"Eldoret Packers Limited","category":"Distributor","region":"North Rift","counties":[],"brands":[]},{"id":"lookup-sup-239","name":"G.H Tanna & Sons Ltd","category":"Distributor","region":"North Rift","counties":[],"brands":[]},{"id":"lookup-sup-240","name":"Gilanis Eldoret","category":"Distributor","region":"North Rift","counties":[],"brands":[]},{"id":"lookup-sup-241","name":"Jalaram Drapers Limited","category":"Distributor","region":"North Rift","counties":[],"brands":[]},{"id":"lookup-sup-242","name":"Jamii Distributors E.A Limited","category":"Distributor","region":"North Rift","counties":[],"brands":[]},{"id":"lookup-sup-243","name":"Jubilee Merchants Ltd","category":"Distributor","region":"North Rift","counties":[],"brands":[]},{"id":"lookup-sup-244","name":"Kabo Ventures Limited","category":"Distributor","region":"North Rift","counties":[],"brands":[]},{"id":"lookup-sup-245","name":"Keiyo Distributors Limited","category":"Distributor","region":"North Rift","counties":[],"brands":[]},{"id":"lookup-sup-246","name":"Khetia Drapers Eldoret","category":"Distributor","region":"North Rift","counties":[],"brands":[]},{"id":"lookup-sup-247","name":"Khetia Drapers Kitale","category":"Distributor","region":"North Rift","counties":[],"brands":[]},{"id":"lookup-sup-248","name":"Khetia Garments Ltd","category":"Distributor","region":"North Rift","counties":[],"brands":[]},{"id":"lookup-sup-249","name":"Mukai","category":"Sub-Distributor","region":"North Rift","counties":[],"brands":[]},{"id":"lookup-sup-250","name":"Neematt","category":"Sub-Distributor","region":"North Rift","counties":[],"brands":[]},{"id":"lookup-sup-251","name":"Tiarana (Baico)","category":"Sub-Distributor","region":"North Rift","counties":[],"brands":[]},{"id":"lookup-sup-254","name":"Abdirizak Ibrahim Adan","category":"Distributor","region":"Coast","counties":[],"brands":[]},{"id":"lookup-sup-255","name":"Andrew Laban Murila","category":"Distributor","region":"Coast","counties":[],"brands":[]},{"id":"lookup-sup-256","name":"Bhaghwanji Hansraj Shah","category":"Distributor","region":"Coast","counties":[],"brands":[]},{"id":"lookup-sup-257","name":"Bondamas Enterprises","category":"Distributor","region":"Coast","counties":[],"brands":[]},{"id":"lookup-sup-258","name":"Charika Grace Supplies","category":"Distributor","region":"Coast","counties":[],"brands":[]},{"id":"lookup-sup-259","name":"Famar Traders Limited","category":"Distributor","region":"Coast","counties":[],"brands":[]},{"id":"lookup-sup-260","name":"Gilanis Malindi","category":"Distributor","region":"Coast","counties":[],"brands":[]},{"id":"lookup-sup-261","name":"Gilanis Mombasa","category":"Distributor","region":"Coast","counties":[],"brands":[]},{"id":"lookup-sup-262","name":"Gilanis Voi","category":"Distributor","region":"Coast","counties":[],"brands":[]},{"id":"lookup-sup-263","name":"Isaac Stores Limited","category":"Distributor","region":"Coast","counties":[],"brands":[]},{"id":"lookup-sup-264","name":"Josephine Muthoki","category":"Distributor","region":"Coast","counties":[],"brands":[]},{"id":"lookup-sup-265","name":"Julius Lengwani Jacob","category":"Distributor","region":"Coast","counties":[],"brands":[]},{"id":"lookup-sup-266","name":"Karibu Sana Shop","category":"Distributor","region":"Coast","counties":[],"brands":[]},{"id":"lookup-sup-267","name":"Kimalar Investments Company Limited","category":"Distributor","region":"Coast","counties":[],"brands":[]},{"id":"lookup-sup-268","name":"Mabrouk Alaskan Shop Limited","category":"Distributor","region":"Coast","counties":[],"brands":[]},{"id":"lookup-sup-269","name":"Maxpro Trading Limited","category":"Distributor","region":"Coast","counties":[],"brands":[]},{"id":"lookup-sup-270","name":"Mzamssa Kilifi","category":"Distributor","region":"Coast","counties":[],"brands":[]},{"id":"lookup-sup-271","name":"Palmax Wholesalers","category":"Distributor","region":"Coast","counties":[],"brands":[]},{"id":"lookup-sup-272","name":"Said Swaleh Abud","category":"Distributor","region":"Coast","counties":[],"brands":[]},{"id":"lookup-sup-273","name":"Salim Wazaran Kenya Company Limited","category":"Distributor","region":"Coast","counties":[],"brands":[]},{"id":"lookup-sup-274","name":"Shah Brothers Distributors. ( Ls018 )","category":"Distributor","region":"Coast","counties":[],"brands":[]},{"id":"lookup-sup-275","name":"Shake Distributors Ltd","category":"Distributor","region":"Coast","counties":[],"brands":[]},{"id":"lookup-sup-276","name":"Siku Njema Trading Company Ltd","category":"Distributor","region":"Coast","counties":[],"brands":[]},{"id":"lookup-sup-277","name":"Step Trading","category":"Distributor","region":"Coast","counties":[],"brands":[]},{"id":"lookup-sup-278","name":"Kensalt Mombasa","category":"Distributor","region":"Coast","counties":[],"brands":[]}],"routeCounties":{"Bisil/Ngatatoek":"Kajiado","bisil/ngatatoek":"Kajiado","Daystar /Kinanie /Devki":"Machakos","daystar /kinanie /devki":"Machakos","Isinya/Kisaju":"Kajiado","isinya/kisaju":"Kajiado","Kajiado":"Kajiado","kajiado":"Kajiado","Kimalat/Korompoi/Yukos":"Kajiado","kimalat/korompoi/yukos":"Kajiado","Kiserian":"Kajiado","kiserian":"Kajiado","Kitengela":"Kajiado","kitengela":"Kajiado","Machakos Junction":"Machakos","machakos junction":"Machakos","Mlolongo-Athiriver":"Machakos","mlolongo-athiriver":"Machakos","Namanga/Maili Tisa":"Kajiado","namanga/maili tisa":"Kajiado","Ngong’":"Kajiado","ngong’":"Kajiado","Rongai":"Kajiado","rongai":"Kajiado","Buruburu-Donholm":"Nairobi","buruburu-donholm":"Nairobi","Dandora":"Nairobi","dandora":"Nairobi","Eastleigh":"Nairobi","eastleigh":"Nairobi","Jogoo Rd":"Nairobi","jogoo rd":"Nairobi","Kariobangi":"Nairobi","kariobangi":"Nairobi","Kayole":"Nairobi","kayole":"Nairobi","Kayole Junction-Saika":"Nairobi","kayole junction-saika":"Nairobi","Komarock/Saika":"Nairobi","komarock/saika":"Nairobi","Kwa Reuben,Kwa Njenga":"Nairobi","kwa reuben,kwa njenga":"Nairobi","Kware-Imara Daima":"Nairobi","kware-imara daima":"Nairobi","Lucky Summer-Baba Dogo-Ngomongo":"Nairobi","lucky summer-baba dogo-ngomongo":"Nairobi","Mathare -Huruma":"Nairobi","mathare -huruma":"Nairobi","Pangani-Mlango-Ngara":"Nairobi","pangani-mlango-ngara":"Nairobi","Pipeline":"Nairobi","pipeline":"Nairobi","Ruai-Choka-Njiru":"Kiambu","ruai-choka-njiru":"Kiambu","Umoja":"Nairobi","umoja":"Nairobi","Utawala":"Nairobi","utawala":"Nairobi","Gatundu":"Kiambu","gatundu":"Kiambu","Githurai 44":"Kiambu","githurai 44":"Kiambu","Githurai 45":"Kiambu","githurai 45":"Kiambu","Juja/Juja Farm":"Kiambu","juja/juja farm":"Kiambu","Kahawa Wendani/Kahawa West":"Kiambu","kahawa wendani/kahawa west":"Kiambu","Kasarani-Mwiki":"Kiambu","kasarani-mwiki":"Kiambu","Kenol/Kabati":"Kiambu","kenol/kabati":"Kiambu","Kihunguro/Bypass/Kamakis":"Kiambu","kihunguro/bypass/kamakis":"Kiambu","Makongeni/Kiganjo":"Kiambu","makongeni/kiganjo":"Kiambu","Malaa/Joska/Kamulu":"Kiambu","malaa/joska/kamulu":"Kiambu","Mwihoko":"Kiambu","mwihoko":"Kiambu","Ruiru-Prison":"Kiambu","ruiru-prison":"Kiambu","Tala":"Kiambu","tala":"Kiambu","Thika/Jomoko":"Kiambu","thika/jomoko":"Kiambu","Witeithie":"Kiambu","witeithie":"Kiambu","Zimmerman-Marurui":"Kiambu","zimmerman-marurui":"Kiambu","Dagoreti-Ndunyu-Kabiria":"Kiambu","dagoreti-ndunyu-kabiria":"Kiambu","Githunguri-Kagwe-Ikinu-Githiga":"Kiambu","githunguri-kagwe-ikinu-githiga":"Kiambu","Kawangware-Wanye":"Nairobi","kawangware-wanye":"Nairobi","Kiambu-Kirigiti-Ndumberi":"Kiambu","kiambu-kirigiti-ndumberi":"Kiambu","Kibra-Lang’Ata":"Nairobi","kibra-lang’ata":"Nairobi","Kikuyu-Gitaru-Regen-Muthiga":"Kiambu","kikuyu-gitaru-regen-muthiga":"Kiambu","Limuru-Kabuku-Kimende":"Kiambu","limuru-kabuku-kimende":"Kiambu","Mwimto-Wangige-Gachie":"Kiambu","mwimto-wangige-gachie":"Kiambu","Nairobi West/ South C/South B":"Nairobi","nairobi west/ south c/south b":"Nairobi","Parklands-Westlands":"Nairobi","parklands-westlands":"Nairobi","Ruaka-Banana-Muchatha":"Kiambu","ruaka-banana-muchatha":"Kiambu","Thogoto-Gikambura":"Kiambu","thogoto-gikambura":"Kiambu","Uthiru-Kinoo-87-Kangemi":"Nairobi","uthiru-kinoo-87-kangemi":"Nairobi","Eldoret Cbd":"Uasin Gishu","eldoret cbd":"Uasin Gishu","Eldoret Poly / Langas":"Uasin Gishu","eldoret poly / langas":"Uasin Gishu","Huruma":"Uasin Gishu","huruma":"Uasin Gishu","Juakali/Kamagut":"Uasin Gishu","juakali/kamagut":"Uasin Gishu","Kapsoya":"Uasin Gishu","kapsoya":"Uasin Gishu","Kimumu/ Iten":"Uasin Gishu","kimumu/ iten":"Uasin Gishu","Maili-Tisa/ Turbo/ Kipkarren":"Uasin Gishu","maili-tisa/ turbo/ kipkarren":"Uasin Gishu","Mailinne/ Baharini/ Soy":"Uasin Gishu","mailinne/ baharini/ soy":"Uasin Gishu","Moiben":"Uasin Gishu","moiben":"Uasin Gishu","West/ Mwanzo/ Bondeni":"Uasin Gishu","west/ mwanzo/ bondeni":"Uasin Gishu","Kiminini/ Sikhendu":"Trans Nzoia","kiminini/ sikhendu":"Trans Nzoia","Kipsongo":"Trans Nzoia","kipsongo":"Trans Nzoia","Kitale Cbd":"Trans Nzoia","kitale cbd":"Trans Nzoia","Lessos/ Mitume/ Tiwani":"Trans Nzoia","lessos/ mitume/ tiwani":"Trans Nzoia","Matisi/ Endebess":"Trans Nzoia","matisi/ endebess":"Trans Nzoia","Moisbridge/ Matunda":"Trans Nzoia","moisbridge/ matunda":"Trans Nzoia","Sibanga/ Kachibora":"Trans Nzoia","sibanga/ kachibora":"Trans Nzoia","Bendera":"West Pokot","bendera":"West Pokot","Chepareria":"West Pokot","chepareria":"West Pokot","Kabichibichi":"West Pokot","kabichibichi":"West Pokot","Kacheliba":"West Pokot","kacheliba":"West Pokot","Kishaunet":"West Pokot","kishaunet":"West Pokot","Mailisaba/Kipsaina":"West Pokot","mailisaba/kipsaina":"West Pokot","Makutano":"West Pokot","makutano":"West Pokot","Orolwo":"West Pokot","orolwo":"West Pokot","Ortum":"West Pokot","ortum":"West Pokot","Sigor - Lomut":"West Pokot","sigor - lomut":"West Pokot","Kainuk / Kambi Karaya":"Turkana","kainuk / kambi karaya":"Turkana","Lodwar":"Turkana","lodwar":"Turkana","Chepterit/ Mosoriot/ Baraton":"Nandi","chepterit/ mosoriot/ baraton":"Nandi","Cheptiret/ Ngeria/ Burnt":"Uasin Gishu","cheptiret/ ngeria/ burnt":"Uasin Gishu","Kapsabet/ Kamobo":"Nandi","kapsabet/ kamobo":"Nandi","Kapsasur,Kapkangani,Chepsonoi":"Nandi","kapsasur,kapkangani,chepsonoi":"Nandi","Kapseret / Mlango":"Nandi","kapseret / mlango":"Nandi","Kesses/Moi University/Chebarus":"Nandi","kesses/moi university/chebarus":"Nandi","Kipkorgot/Naiberi/Flax":"Uasin Gishu","kipkorgot/naiberi/flax":"Uasin Gishu","Lessos/Himaki/ Chebarbar":"Nandi","lessos/himaki/ chebarbar":"Nandi","Namgoi/ Nandihill/ Kaptumo":"Nandi","namgoi/ nandihill/ kaptumo":"Nandi","Ndalati/ Seilia":"Nandi","ndalati/ seilia":"Nandi","Bomet Cbd":"Bomet","bomet cbd":"Bomet","Kapkatet/ Litein/":"Bomet","kapkatet/ litein/":"Bomet","Kapkuen/ Chebole/ Sachangwani/ Kamureto":"Bomet","kapkuen/ chebole/ sachangwani/ kamureto":"Bomet","Mulot/ Longisa/ Chemaner/Kembu":"Bomet","mulot/ longisa/ chemaner/kembu":"Bomet","Silibwet/Mogogosiek":"Bomet","silibwet/mogogosiek":"Bomet","Siongiroi":"Bomet","siongiroi":"Bomet","Sotik/ Kaplong":"Bomet","sotik/ kaplong":"Bomet","Brooke/ Chepsion":"Kericho","brooke/ chepsion":"Kericho","Kapsoit/ Kiptere":"Kericho","kapsoit/ kiptere":"Kericho","Kapsuser/ Jeriko/ Premier":"Kericho","kapsuser/ jeriko/ premier":"Kericho","Kericho Cbd":"Kericho","kericho cbd":"Kericho","⁠Kipsitet":"Kericho","⁠kipsitet":"Kericho","Kuresoi":"Nakuru","kuresoi":"Nakuru","Londiani/ Centre":"Kericho","londiani/ centre":"Kericho","Mau Summit":"Nakuru","mau summit":"Nakuru","Molo/Kibunja":"Nakuru","molo/kibunja":"Nakuru","Salgaa/Rongai":"Kericho","salgaa/rongai":"Kericho","Sigowet/Roret":"Kericho","sigowet/roret":"Kericho","Total Junction":"Nakuru","total junction":"Nakuru","Eorkule/ Ntulele":"Narok","eorkule/ ntulele":"Narok","Ewaso Nyiro/ Nkoilale":"Narok","ewaso nyiro/ nkoilale":"Narok","Nairekia Enkare/ Duka Moja/ Suswa":"Narok","nairekia enkare/ duka moja/ suswa":"Narok","Narok Cbd":"Narok","narok cbd":"Narok","Ngoswani":"Narok","ngoswani":"Narok","Ololulunga":"Narok","ololulunga":"Narok","Rotian":"Narok","rotian":"Narok","Tipis-Mau Narok":"Narok","tipis-mau narok":"Narok","Maai Mahiu":"Nakuru","maai mahiu":"Nakuru","Egerton/Njoro/Elburgon":"Nakuru","egerton/njoro/elburgon":"Nakuru","Industrial Area/Kiamunyi/Mercy Njeri":"Nakuru","industrial area/kiamunyi/mercy njeri":"Nakuru","Kabachia/58/Free Area/Pipeline":"Nakuru","kabachia/58/free area/pipeline":"Nakuru","Kabarak/Kampi Ya Moto/Mogotio":"Nakuru","kabarak/kampi ya moto/mogotio":"Nakuru","Kaptembwa/Shabab/Langa Langa":"Nakuru","kaptembwa/shabab/langa langa":"Nakuru","Kikopey/Gilgil":"Nakuru","kikopey/gilgil":"Nakuru","Lanet/Umoja/Dundori":"Nakuru","lanet/umoja/dundori":"Nakuru","Mawanga/Maili Sita-Bahati/Wanyororo B":"Nakuru","mawanga/maili sita-bahati/wanyororo b":"Nakuru","Nakuru Cbd":"Nakuru","nakuru cbd":"Nakuru","Subukia/Nyahururu":"Nyahururu","subukia/nyahururu":"Nyahururu","Naivasha":"Nakuru","naivasha":"Nakuru","Keringet/Olenguruone":"Nakuru","keringet/olenguruone":"Nakuru","Tudor / Majengo":"Mombasa","tudor / majengo":"Mombasa","Mtwapa":"Mombasa","mtwapa":"Mombasa","Miritini / Jomvu":"Mombasa","miritini / jomvu":"Mombasa","Likoni":"Mombasa","likoni":"Mombasa","Bondeni":"Mombasa","bondeni":"Mombasa","Kong'Owea":"Mombasa","kong'owea":"Mombasa","Kwale":"Kwale","kwale":"Kwale","Magongo":"Mombasa","magongo":"Mombasa","Voi Mwatate":"Taita Taveta","voi mwatate":"Taita Taveta","Voi Wundanyi":"Taita Taveta","voi wundanyi":"Taita Taveta","Shanzu":"Mombasa","shanzu":"Mombasa","Bamburi":"Mombasa","bamburi":"Mombasa","Samburu":"Mombasa","samburu":"Mombasa"}};
       let FORM_EVENTS_BOUND = false;
 
       function initForm(config, isBackgroundRefresh) {
@@ -3130,7 +3215,7 @@
         var submitSettled = false;
         var submitTimer = setTimeout(function () {
           handleSubmitFailure(new Error('Connection timed out on slow network.'));
-        }, 28000);
+        }, 32000);
 
         function handleSubmitFailure(err) {
           if (submitSettled) return;
@@ -3211,7 +3296,7 @@
           var itemSettled = false;
           var itemTimer = setTimeout(function () {
             onItemFail(new Error('Timed out while syncing queued entry.'));
-          }, 28000);
+          }, 32000);
 
           function onItemFail(err) {
             if (itemSettled) return;
@@ -3221,11 +3306,16 @@
             if (isValidationErrorMessage_(errText)) {
               var trimmed = getLocalJson(OFFLINE_QUEUE_KEY, []);
               if (Array.isArray(trimmed) && trimmed.length) {
-                trimmed.shift();
+                trimmed[0].validationError = errText;
                 setLocalJson(OFFLINE_QUEUE_KEY, trimmed);
               }
+              IS_FLUSHING_QUEUE = false;
+              if (retryBtn) retryBtn.disabled = false;
               renderOfflineBar();
-              sendNext(sentCount);
+              if (msg) {
+                msg.textContent = 'Sync rejected: ' + errText + ' (queued entry paused)';
+                msg.className = 'msg err';
+              }
               return;
             }
             IS_FLUSHING_QUEUE = false;
@@ -3707,7 +3797,7 @@
       var _CACHED_CATALOG_KEY = '';
       var _CACHED_CATALOG_LIST = null;
       function getSupplierCatalog_(activeRegion, poolDists, supBrandsMap) {
-        var catKey = CONFIG_VERSION + '|' + REPORT_DATA_VERSION + '|' + normSupplierText(activeRegion);
+        var catKey = CONFIG_VERSION + '|' + REPORT_DATA_VERSION + '|' + normSupplierText(activeRegion) + '|' + normSupplierText(getCurrentRepNameForReport());
         if (_CACHED_CATALOG_LIST && _CACHED_CATALOG_KEY === catKey) {
           return _CACHED_CATALOG_LIST;
         }
@@ -3889,9 +3979,9 @@
                 var needed;
                 var isDone;
                 if (tState.isDone || tState.remaining === 0) {
-                  target = isVisited ? Math.max(sampled, 0) : 0;
-                  needed = 0;
-                  isDone = sampled > 0 && target > 0;
+                  target = initT;
+                  needed = Math.max(0, target - sampled);
+                  isDone = needed === 0;
                 } else if (isVisited) {
                   target = initT;
                   needed = Math.max(0, initT - sampled);
@@ -4210,6 +4300,7 @@
               mappedBrands.forEach(function (mb) { brandsByKey[normSupplierText(mb.brand)] = mb; });
               return {
                 supplierName: d.supplierName,
+                repName: d.repName || '',
                 category: d.category,
                 brands: mappedBrands,
                 brandsByKey: brandsByKey
@@ -4299,7 +4390,8 @@
           }
           var elCnt = document.getElementById('reportEntryCount');
           if (elCnt) {
-            elCnt.textContent = 'Route: ' + model.selectedRouteItem.route + ' (' + model.selectedRouteItem.totalSampled + ') · Pool: ' + model.entriesScanned;
+            var footerScopeLbl = model.isRssViewer ? ('Pool: ' + model.entriesScanned) : ('Rep Entries: ' + model.repEntriesCount);
+            elCnt.textContent = 'Route: ' + model.selectedRouteItem.route + ' (' + model.selectedRouteItem.totalSampled + ') · ' + footerScopeLbl;
           }
         });
       }
@@ -4390,6 +4482,26 @@
         '</section>';
       }
 
+      function isReportViewerRss_() {
+        var repKey = normSupplierText(getCurrentRepNameForReport());
+        var list = (CONFIG && CONFIG.reps) || [];
+        for (var i = 0; i < list.length; i++) {
+          if (normSupplierText(list[i] && list[i].name) === repKey) {
+            return normalizeRole(list[i].role) === 'RSS';
+          }
+        }
+        return false;
+      }
+
+      function filterPoolDistsForViewer_(rawPoolDists) {
+        var list = Array.isArray(rawPoolDists) ? rawPoolDists : [];
+        if (isReportViewerRss_()) return list;
+        var activeRepKey = normSupplierText(getCurrentRepNameForReport());
+        return list.filter(function (d) {
+          return !d.repName || normSupplierText(d.repName) === activeRepKey;
+        });
+      }
+
       function buildProgressReportParts_(bundle, activeRegion, opts) {
         var includeChannels = !opts || opts.includeChannels !== false;
         var includeCards = !opts || opts.includeCards !== false;
@@ -4397,9 +4509,13 @@
         var projectedSet = bundle.projectedSet || {};
         var cprByBrand = bundle.customersPerRepByBrand || {};
         var pool = bundle.regionalPool;
-        var poolDists = (pool && Array.isArray(pool.distributors)) ? pool.distributors : [];
+        var isRssViewer = isReportViewerRss_();
+        var poolDists = filterPoolDistsForViewer_(pool && pool.distributors);
         var rp = bundle.routeProgress;
         var entriesScanned = (pool && pool.entriesScanned) || 0;
+        var repEntriesCount = (REPORT_DATA && REPORT_DATA.repContribution && REPORT_DATA.repContribution.totalEntries != null)
+          ? Number(REPORT_DATA.repContribution.totalEntries)
+          : Number((REPORT_DATA && REPORT_DATA.entryCount) || 0);
 
         var selectedRouteItem = rp.allRoutesSummary;
         if (PROG_ROUTE_FILTER !== 'ALL') {
@@ -4448,18 +4564,50 @@
         if (includeCards) {
           var supBrandsMap = buildSupplierBrandsMap_();
           var catalog = getSupplierCatalog_(activeRegion, poolDists, supBrandsMap);
-          var distByKey = {};
-          poolDists.forEach(function (d) { distByKey[normSupplierText(d.supplierName)] = d; });
+          var distListBySupKey = {};
+          poolDists.forEach(function (d) {
+            var sk = normSupplierText(d.supplierName);
+            if (!sk) return;
+            if (!distListBySupKey[sk]) distListBySupKey[sk] = [];
+            distListBySupKey[sk].push(d);
+          });
 
           var hasExplicit = PROG_SUP_FILTER !== 'ALL' || PROG_BRAND_FILTER !== 'ALL';
-          var baseSups = (poolDists.length && PROG_SUP_FILTER === 'ALL' && PROG_BRAND_FILTER === 'ALL')
-            ? poolDists.map(function (d) {
-                var k = normSupplierText(d.supplierName);
-                return { name: d.supplierName, category: d.category, brands: supBrandsMap[k] || [] };
-              })
-            : catalog;
-          var suppliersToScan = baseSups.filter(function (s) {
-            var isSub = isSubDistributorCat(s.category);
+          var baseEntries = [];
+          if (poolDists.length && PROG_SUP_FILTER === 'ALL' && PROG_BRAND_FILTER === 'ALL') {
+            poolDists.forEach(function (d) {
+              var k = normSupplierText(d.supplierName);
+              baseEntries.push({
+                sup: { name: d.supplierName, category: d.category, brands: supBrandsMap[k] || [] },
+                existingDist: d
+              });
+            });
+          } else {
+            var seenPoolSupKeys = {};
+            catalog.forEach(function (sup) {
+              var sk = sup.key || normSupplierText(sup.name);
+              seenPoolSupKeys[sk] = true;
+              var matchedDists = distListBySupKey[sk];
+              if (matchedDists && matchedDists.length) {
+                matchedDists.forEach(function (pd) {
+                  baseEntries.push({ sup: sup, existingDist: pd });
+                });
+              } else {
+                baseEntries.push({ sup: sup, existingDist: null });
+              }
+            });
+            poolDists.forEach(function (d) {
+              var sk = normSupplierText(d.supplierName);
+              if (!sk || seenPoolSupKeys[sk]) return;
+              baseEntries.push({
+                sup: { name: d.supplierName, category: d.category, brands: supBrandsMap[sk] || [] },
+                existingDist: d
+              });
+            });
+          }
+
+          var entriesToScan = baseEntries.filter(function (entry) {
+            var isSub = isSubDistributorCat(entry.sup.category);
             if (PROG_SUP_FILTER === 'Sub-Distributor') return isSub;
             return !isSub;
           });
@@ -4468,9 +4616,10 @@
             : brands.filter(function (b) { return normSupplierText(b) === normSupplierText(PROG_BRAND_FILTER); });
 
           cards = [];
-          suppliersToScan.forEach(function (sup) {
+          entriesToScan.forEach(function (entry) {
+            var sup = entry.sup;
             var isSub = isSubDistributorCat(sup.category);
-            var existingDist = distByKey[normSupplierText(sup.name)] || null;
+            var existingDist = entry.existingDist || null;
             var stockInfo = getStockedBrandsForSupplier_(sup, existingDist, brandsToScan, supBrandsMap);
             stockInfo.brands.forEach(function (bName) {
               var bKey = normSupplierText(bName);
@@ -4517,7 +4666,13 @@
                   sN: 0, sMeanBuy: null, sMeanSell: null
                 };
               });
-              cards.push({ supplierName: sup.name, category: sup.category, brandStat: Object.assign({}, bStat, { isProjected: isProjected }), skuRows: skuRows });
+              cards.push({
+                supplierName: sup.name,
+                repName: (existingDist && existingDist.repName) || '',
+                category: sup.category,
+                brandStat: Object.assign({}, bStat, { isProjected: isProjected }),
+                skuRows: skuRows
+              });
             });
           });
 
@@ -4560,10 +4715,13 @@
                     '<td class="ctr">' + renderStatusPillHtml(skuDone, skTier, skTip, isProj) + '</td>' +
                   '</tr>';
                 }).join('');
+                var repSuffixHtml = (isRssViewer && c.repName)
+                  ? ' <span style="font-size:9.5px;font-weight:500;color:#64748b;">· Rep: ' + escHtml(c.repName) + '</span>'
+                  : '';
                 return '<section class="rp-card">' +
                   '<div class="rp-card-head">' +
                     '<div class="rp-card-title-wrap">' +
-                      '<span class="rp-card-title" title="' + escHtml(c.supplierName) + '">' + escHtml(c.supplierName) + '</span>' +
+                      '<span class="rp-card-title" title="' + escHtml(c.supplierName) + '">' + escHtml(c.supplierName) + repSuffixHtml + '</span>' +
                       '<span class="rp-tier-tag">' + (isSubDistributorCat(c.category) ? 'Sub (Tracked)' : 'Dist') + '</span>' +
                     '</div>' +
                     '<span class="rp-brand-tag">' + escHtml(br.brand) + '</span>' +
@@ -4597,6 +4755,8 @@
         return {
           selectedRouteItem: selectedRouteItem,
           entriesScanned: entriesScanned,
+          repEntriesCount: repEntriesCount,
+          isRssViewer: isRssViewer,
           channelsHtml: channelsHtml,
           cardsHtml: cardsHtml
         };
@@ -4610,7 +4770,8 @@
 
         var elCnt = document.getElementById('reportEntryCount');
         if (elCnt) {
-          elCnt.textContent = 'Route: ' + model.selectedRouteItem.route + ' (' + model.selectedRouteItem.totalSampled + ') · Pool: ' + model.entriesScanned;
+          var scopeFooterTxt = model.isRssViewer ? ('Pool: ' + model.entriesScanned) : ('Rep Entries: ' + model.repEntriesCount);
+          elCnt.textContent = 'Route: ' + model.selectedRouteItem.route + ' (' + model.selectedRouteItem.totalSampled + ') · ' + scopeFooterTxt;
         }
 
         var routeOpts = '<option value="ALL"' + (PROG_ROUTE_FILTER === 'ALL' ? ' selected' : '') + '>All (' + rp.allRoutesSummary.totalSampled + ')</option>' +
@@ -4628,6 +4789,10 @@
         var supOpts = '<option value="ALL"' + (PROG_SUP_FILTER === 'ALL' ? ' selected' : '') + '>All</option>' +
           '<option value="Distributor"' + (PROG_SUP_FILTER === 'Distributor' ? ' selected' : '') + '>Distributor</option>' +
           '<option value="Sub-Distributor"' + (PROG_SUP_FILTER === 'Sub-Distributor' ? ' selected' : '') + '>Sub Distributor</option>';
+
+        var scopeBadge = model.isRssViewer
+          ? (escHtml(activeRegion || 'Region') + ' · ' + ((pool && pool.poolRepsCount) || 0) + ' reps · Dist Only')
+          : (escHtml(getCurrentRepNameForReport() || activeRegion || 'Rep') + ' · Dist Only');
 
         body.innerHTML = '<div class="rp-wrap">' +
           '<div class="rp-filter-card"><div class="rp-filter-row">' +
@@ -4652,7 +4817,7 @@
                 '<span class="report-cf-item"><span class="report-cf-swatch near"></span>50&#8211;99%</span>' +
                 '<span class="report-cf-item"><span class="report-cf-swatch low"></span>&lt;50%</span>' +
               '</div>' +
-              '<span>' + escHtml(activeRegion || 'Region') + ' · ' + ((pool && pool.poolRepsCount) || 0) + ' reps · Dist Only</span>' +
+              '<span>' + scopeBadge + '</span>' +
             '</div>' +
             '<div id="progDistCardsWrap" style="display:flex;flex-direction:column;gap:8px;">' + (model.cardsHtml || '') + '</div>' +
           '</div>' +
@@ -4663,12 +4828,18 @@
         var brands = bundle.brands;
         var projectedSet = bundle.projectedSet || {};
         var pool = bundle.regionalPool;
-        var poolDists = (pool && Array.isArray(pool.distributors)) ? pool.distributors : [];
+        var isRssViewer = isReportViewerRss_();
+        var poolDists = filterPoolDistsForViewer_(pool && pool.distributors);
         var supBrandsMap = buildSupplierBrandsMap_();
         var catalog = getSupplierCatalog_(activeRegion, poolDists, supBrandsMap);
 
-        var poolByKey = {};
-        poolDists.forEach(function (d) { poolByKey[normSupplierText(d.supplierName)] = d; });
+        var poolBySupKey = {};
+        poolDists.forEach(function (d) {
+          var sk = normSupplierText(d.supplierName);
+          if (!sk) return;
+          if (!poolBySupKey[sk]) poolBySupKey[sk] = [];
+          poolBySupKey[sk].push(d);
+        });
 
         var legacyCtMap = {};
         if (!poolDists.length && REPORT_DATA && REPORT_DATA.countsByCustomerType) {
@@ -4697,18 +4868,18 @@
           : brands.filter(function (b) { return normSupplierText(b) === normSupplierText(DIST_BRAND_FILTER); });
 
         var cards = [];
-        catalog.forEach(function (sup) {
-          var isSub = sup.isSub != null ? sup.isSub : isSubDistributorCat(sup.category);
+        var seenCatalogSupKeys = {};
+        var processDistCard_ = function (supObj, repName, poolDist) {
+          var isSub = supObj.isSub != null ? supObj.isSub : isSubDistributorCat(supObj.category);
           if (DIST_TIER_FILTER === 'Sub-Distributor') {
             if (!isSub) return;
           } else {
             if (isSub) return;
           }
 
-          var skKey = sup.key || normSupplierText(sup.name);
-          var poolDist = poolByKey[skKey] || null;
+          var skKey = supObj.key || normSupplierText(supObj.name);
           var legacyRec = legacyCtMap[skKey] || null;
-          var stockInfo = getStockedBrandsForSupplier_(sup, poolDist, brandsToScan, supBrandsMap);
+          var stockInfo = getStockedBrandsForSupplier_(supObj, poolDist, brandsToScan, supBrandsMap);
           var brandRows = [];
           stockInfo.brands.forEach(function (bName) {
             var bKey = normSupplierText(bName);
@@ -4733,7 +4904,7 @@
               });
               return;
             }
-            var fb = getPoolTargetsForDist_(sup.category, bName);
+            var fb = getPoolTargetsForDist_(supObj.category, bName);
             var ctObj = poolBrand && poolBrand.categoryTargets;
             var wT = (ctObj && ctObj.Wholesaler != null) ? Number(ctObj.Wholesaler) : fb.Wholesaler;
             var rT = (ctObj && ctObj.Retailer != null) ? Number(ctObj.Retailer) : fb.Retailer;
@@ -4764,11 +4935,35 @@
           if (DIST_STATUS_FILTER === 'COMPLETE' && !cardAllDone) return;
           if (DIST_STATUS_FILTER === 'NEEDS_DATA' && (!cardProjected || cardAllDone)) return;
           cards.push({
-            supplierName: sup.name, sortKey: skKey, category: sup.category, isSub: isSub,
+            supplierName: supObj.name, repName: repName || '', sortKey: skKey, category: supObj.category, isSub: isSub,
             isProjected: cardProjected, allDone: cardAllDone, isSingleBrand: stockInfo.isSingleBrand,
             totalAvail: totalAvail, totalTarget: totalTarget, totalNeed: totalNeed,
             doneBrands: doneBrands, projectedBrandCount: projBrandCount, brandRows: brandRows
           });
+        };
+
+        catalog.forEach(function (sup) {
+          var skKey = sup.key || normSupplierText(sup.name);
+          seenCatalogSupKeys[skKey] = true;
+          var matchedDists = poolBySupKey[skKey];
+          if (matchedDists && matchedDists.length) {
+            matchedDists.forEach(function (pd) {
+              processDistCard_(sup, pd.repName || '', pd);
+            });
+          } else {
+            processDistCard_(sup, '', null);
+          }
+        });
+        poolDists.forEach(function (pd) {
+          var skKey = normSupplierText(pd.supplierName);
+          if (!skKey || seenCatalogSupKeys[skKey]) return;
+          processDistCard_({
+            name: pd.supplierName,
+            key: skKey,
+            isSub: isSubDistributorCat(pd.category),
+            category: pd.category || 'Distributor',
+            brands: supBrandsMap[skKey] || []
+          }, pd.repName || '', pd);
         });
 
         var activeCards = cards.filter(function (c) { return c.totalAvail > 0; }).sort(function (a, b) {
@@ -4826,9 +5021,12 @@
               '<td class="ctr">' + renderStatusPillHtml(r.isComplete, rowTier, !isProj ? (r.brand + ': Tracked only (no target projections)') : '', isProj) + '</td>' +
             '</tr>';
           }).join('');
+          var repSuffixDist = (isRssViewer && c.repName)
+            ? ' <span style="font-size:9.5px;font-weight:500;color:#64748b;">· Rep: ' + escHtml(c.repName) + '</span>'
+            : '';
           return '<section class="rp-card">' +
             '<div class="rp-card-head">' +
-              '<div class="rp-card-title-wrap"><span class="rp-card-title">' + escHtml(c.supplierName) + '</span><span class="rp-tier-tag">' + tierTag + '</span></div>' +
+              '<div class="rp-card-title-wrap"><span class="rp-card-title">' + escHtml(c.supplierName) + repSuffixDist + '</span><span class="rp-tier-tag">' + tierTag + '</span></div>' +
               '<span class="rp-ch-chip ' + cardTier + '">' + badgeTxt + '</span>' +
             '</div>' +
             '<div class="rp-table-scroll">' +
@@ -4857,6 +5055,10 @@
         return {
           totAvailAll: totAvailAll,
           totNeedAll: totNeedAll,
+          activeCount: activeCards.length,
+          totalCount: allCards.length,
+          doneBrandSlots: doneBrandSlots,
+          totBrandSlots: totBrandSlots,
           resultsHtml: kpisHtml + legendHtml +
             (allCards.length ? (activeHtml + untouchedHtml) : ('<div class="rp-card"><div class="report-empty">' + emptyDistMsg + '</div></div>'))
         };
@@ -4933,11 +5135,10 @@
             var sN = sC.needed !== undefined ? Number(sC.needed) : Math.max(0, sT - sA);
             var totT = wT + rT + sT, totN = wN + rN + sN;
             var rowComplete = Boolean(
-              totT > 0 &&
+              wT > 0 && rT > 0 && sT > 0 &&
               wN === 0 && rN === 0 && sN === 0 &&
-              (wT === 0 || wA >= wT) &&
-              (rT === 0 || rA >= rT) &&
-              (sT === 0 || sA >= sT)
+              wA >= wT && rA >= rT && sA >= sT &&
+              totT > 0
             );
             brandRows.push({
               brand: bName, wAvail: wA, wTarget: wT, wNeed: wN,
@@ -5071,6 +5272,8 @@
         return {
           totAvailAll: totAvailAll,
           totNeedAll: totNeedAll,
+          doneSlotsAll: doneSlotsAll,
+          totSlotsAll: totSlotsAll,
           resultsHtml: kpisHtml + legendHtml +
             (allCards.length ? (activeHtml + untouchedHtml) : '<div class="rp-card"><div class="report-empty">No routes match these filters.</div></div>')
         };
@@ -5204,6 +5407,81 @@
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
+      }
+
+      function buildWhatsAppSummaryText_() {
+        var currentRep = getCurrentRepNameForReport() || 'Rep';
+        var repKey = normSupplierText(currentRep);
+        var repObj = null;
+        ((CONFIG && CONFIG.reps) || []).forEach(function (r) {
+          if (!repObj && normSupplierText(r && r.name) === repKey) repObj = r;
+        });
+        var activeRegion = String(getEffectiveRepRegion() || (repObj && repObj.region) || 'National').trim();
+        var roleName = (repObj && repObj.role) || 'RSR';
+        var routesCnt = getAccessibleRoutesForReport(currentRep).length;
+        var updEl = document.getElementById('reportUpdatedAt');
+        var updTxt = updEl && updEl.textContent ? updEl.textContent : '';
+        if (!REPORT_DATA) {
+          return 'SALT PRICE COLLECTION & COVERAGE REPORT\nRep / Supervisor: ' + currentRep + ' (' + roleName + ')\nRegion: ' + activeRegion + '\nAssigned Routes: ' + routesCnt + '\n\nPlease refresh the report to include live sample totals.';
+        }
+        var prevCsvModel = REPORT_LAST_CSV_MODEL;
+        var bundle = getUnifiedReportBundle_();
+        var distRes = buildDistributorReportResults_(bundle, activeRegion);
+        var routeRes = buildRouteReportResults_(bundle, activeRegion);
+        REPORT_LAST_CSV_MODEL = prevCsvModel;
+        return [
+          'SALT PRICE COLLECTION & COVERAGE REPORT',
+          'Rep / Supervisor: ' + currentRep + ' (' + roleName + ')',
+          'Region: ' + activeRegion,
+          'Generated: ' + new Date().toLocaleDateString() + (updTxt ? ' (' + updTxt + ')' : ''),
+          '',
+          'Distributor Coverage:',
+          '- Active Distributors: ' + distRes.activeCount + '/' + distRes.totalCount,
+          '- Brands Done / Slots: ' + distRes.doneBrandSlots + '/' + distRes.totBrandSlots,
+          '- Samples Collected: ' + distRes.totAvailAll + ' | Needed: ' + distRes.totNeedAll,
+          '',
+          'Route Coverage (' + routesCnt + ' Routes):',
+          '- Slots Done: ' + routeRes.doneSlotsAll + '/' + routeRes.totSlotsAll,
+          '- Samples Collected: ' + routeRes.totAvailAll + ' | Needed: ' + routeRes.totNeedAll,
+          '',
+          'Action Required:',
+          'Complete remaining samples (Wholesale: 5, Retail: 5, Supermarket: 2 per brand) across assigned routes and distributors.'
+        ].join('\n');
+      }
+
+      function openWhatsAppSummaryModal() {
+        var ov = document.getElementById('waOverlay');
+        var ta = document.getElementById('waSummaryText');
+        var btn = document.getElementById('waCopyBtn');
+        if (ta) ta.value = buildWhatsAppSummaryText_();
+        if (btn) btn.textContent = 'Copy Summary';
+        if (ov) ov.classList.add('open');
+      }
+
+      function closeWhatsAppSummaryModal() {
+        var ov = document.getElementById('waOverlay');
+        if (ov) ov.classList.remove('open');
+      }
+
+      function copyWhatsAppSummary() {
+        var ta = document.getElementById('waSummaryText');
+        var btn = document.getElementById('waCopyBtn');
+        var text = ta ? ta.value : buildWhatsAppSummaryText_();
+        function markCopied_() {
+          if (btn) {
+            btn.textContent = 'Copied!';
+            setTimeout(function () { if (btn) btn.textContent = 'Copy Summary'; }, 2200);
+          }
+        }
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(text).then(markCopied_, function () {
+            if (ta) { ta.focus(); ta.select(); try { document.execCommand('copy'); markCopied_(); } catch (e) {} }
+          });
+        } else if (ta) {
+          ta.focus();
+          ta.select();
+          try { document.execCommand('copy'); markCopied_(); } catch (e) {}
+        }
       }
 
       function escHtml(str) {
